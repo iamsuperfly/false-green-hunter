@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "description": "Overnight Omega agents mutate code, Tirion strengthens tests that let mutants survive, no PR until mutants die and SonarQube passes.",
   "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test sample-app/pricing.test.js test/core.test.js",
+    "mutate": "node src/mutation-runner.js"
   },
   "keywords": [],
   "author": "Superfly",

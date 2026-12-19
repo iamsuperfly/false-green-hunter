@@ -1,0 +1,12 @@
+{
+  "maxModelCallsPerRun": 60,
+  "maxInputTokensPerRun": 2000000,
+  "maxOutputTokensPerRun": 200000,
+  "maxPullRequestAttemptsPerRun": 1,
+  "maxChangedTestFilesPerRun": 3,
+  "mutationScoreThresholdPercent": 90,
+  "sonarProjectKey": "iamsuperfly_false-green-hunter",
+  "sonarProjectUrl": "https://sonarcloud.io/project/overview?id=iamsuperfly_false-green-hunter",
+  "targetFile": "sample-app/pricing.js",
+  "testCommand": "node --test sample-app/pricing.test.js"
+}
