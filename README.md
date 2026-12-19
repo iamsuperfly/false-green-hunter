@@ -12,7 +12,7 @@ SonarQube green does not prove tests catch real breaks, so overnight Omega agent
 
 ## Table of Contents
 
-- [60-Second Pitch](#60-second-pitch)
+- [60 Second Overview](#60-second-overview)
 - [Judges Start Here](#judges-start-here)
 - [Receipt Numbers](#receipt-numbers)
 - [Screenshots & Proof Captions](#screenshots--proof-captions)
@@ -32,7 +32,7 @@ SonarQube green does not prove tests catch real breaks, so overnight Omega agent
 
 ---
 
-## 60-Second Pitch
+## 60 Second Overview
 
 A standard green SonarQube check or high coverage metric does not guarantee tests actually verify application logic. High coverage often conceals assertions that never fail when underlying calculations break.
 
