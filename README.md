@@ -72,26 +72,17 @@ False Green Hunter automates overnight mutation hunting and test suite repair. O
 ![01 Tirion Plan](proof/selected/01-tirion-plan.png)  
 *Tirion plan first*
 
-![02 Core Tests Baseline](proof/selected/02-core-tests.png)  
-*Core tests at that stage*
-
 ![03 Weak Tests Mutants Survive](proof/selected/03-mutants-survived.png)  
 *Weak tests let mutants survive*
 
 ![04 Hunt 0 to 100 Gate Refused](proof/selected/04-hunt-0-to-100.png)  
 *Hunt 0 to 100 gate refused Sonar not computed*
 
-![05 Morning Report Honest Refusal](proof/selected/05-morning-report.png)  
-*Morning report honest refusal*
-
 ![06 Sonar Live Gate OK](proof/selected/06-sonar-gate-ok.png)  
 *Sonar live gate OK all conditions 0 issues at that check*
 
-![07 Tests and Incremental Commits](proof/selected/07-tests-and-commits.png)  
-*Tests and incremental commits after Sonar fix*
-
-![08 Pull-Plug Crash Command](proof/selected/08-pull-plug-crash-command.png)  
-*Pull-plug crash command start final stranger proof pending*
+![05 Morning Report Honest Refusal](proof/selected/05-morning-report.png)  
+*Morning report honest refusal*
 
 ---
 
