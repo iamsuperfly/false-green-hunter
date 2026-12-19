@@ -1,0 +1,141 @@
+[2026-12-19T13:46:06.304Z] [run_started] {"runId":"proof-004","timestamp":"2026-12-19T13:46:06.303Z"}
+[2026-12-19T13:46:06.304Z] [mutation_before] started
+[2026-12-19T13:46:08.663Z] [mutation_before] {"status":"completed","score":0}
+[2026-12-19T13:46:08.665Z] [setup_worktree] started
+[2026-12-19T13:46:08.850Z] [setup_worktree] completed
+[2026-12-19T13:46:09.998Z] [planner] Surviving mutant IDs: M01, M02, M03, M04, M05, M06, M07, M08, M09, M10  
+
+Hunter job: design and add targeted test cases that will fail each of these surviving mutants.
+[2026-12-19T13:46:13.704Z] [hunter] **File:** `sample-app/pricing.test.js`  
+
+Add the following test cases **after the existing weak test** (or anywhere in the file – they will be run together with the original checks).  
+Each `assert.strictEqual` uses the exact expected value that the original implementation must return; the mutant versions will return a different value, causing the test to fail and therefore “killing” the mutant.
+
+```javascript
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  discountedTotal,
+  shippingCost,
+  clampScore,
+  isEligible,
+} from './pricing.js';
+
+// -------------------------------------------------------------------
+// Existing weak sanity‑check test (must stay unchanged)
+test('pricing functions type and greater than zero checks', () => {
+  assert.equal(typeof discountedTotal, 'function');
+  assert.equal(typeof shippingCost, 'function');
+  assert.equal(typeof clampScore, 'function');
+  assert.equal(typeof isEligible, 'function');
+
+  const dt = discountedTotal(10, 5);
+  assert.ok(dt > 0);
+
+  const sc = shippingCost(2);
+  assert.ok(sc > 0);
+
+  const cs = clampScore(50);
+  assert.ok(cs >= 0);
+
+  const ie = isEligible(20, 2000);
+  assert.ok(ie);
+});
+// -------------------------------------------------------------------
+// Strong, targeted tests – one per surviving mutant
+// -------------------------------------------------------------------
+
+// M01 – boundary change `subtotal >= 100` → `subtotal > 100`
+// Subtotal exactly 100 must receive the 10 % discount.
+test('discountedTotal applies discount when subtotal is exactly 100 (kills M01)', () => {
+  const result = discountedTotal(20, 5); // 20 * 5 = 100
+  assert.strictEqual(result, 90);       // 100 * 0.9
+});
+
+// M02 – return falsification `subtotal * 0.9` → `subtotal * 1.0`
+// Any subtotal ≥ 100 must be reduced; the mutant returns the original value.
+test('discountedTotal actually discounts subtotal ≥ 100 (kills M02)', () => {
+  const result = discountedTotal(30, 4); // 30 * 4 = 120
+  assert.strictEqual(result, 108);      // 120 * 0.9
+});
+
+// M03 – boundary change `weightKg <= 1` → `weightKg < 1`
+// Exactly 1 kg should use the cheapest shipping tier.
+test('shippingCost returns $4.99 for weight exactly 1 kg (kills M03)', () => {
+  const cost = shippingCost(1);
+  assert.strictEqual(cost, 4.99);
+});
+
+// M04 – boundary change `weightKg <= 5` → `weightKg < 5`
+// Exactly 5 kg should use the middle shipping tier.
+test('shippingCost returns $7.99 for weight exactly 5 kg (kills M04)', () => {
+  const cost = shippingCost(5);
+  assert.strictEqual(cost, 7.99);
+});
+
+// M05 – boundary change `Math.min(100, score)` → `Math.min(99, score)`
+// Scores ≥ 100 must be clamped to 100, not 99.
+test('clampScore caps high scores at 100 (kills M05)', () => {
+  assert.strictEqual(clampScore(150), 100);
+  assert.strictEqual(clampScore(100), 100);
+});
+
+// M06 – lower‑bound change `Math.max(0, …)` → `Math.max(1, …)`
+// Non‑positive scores must be clamped to 0, not 1.
+test('clampScore floors low scores at 0 (kills M06)', () => {
+  assert.strictEqual(clampScore(-5), 0);
+  assert.strictEqual(clampScore(0), 0);
+});
+
+// M07 – boundary change `age >= 18` → `age > 18`
+// Exactly 18 years old with sufficient income must be eligible.
+test('isEligible returns true for age exactly 18 (kills M07)', () => {
+  assert.strictEqual(isEligible(18, 1000), true);
+});
+
+// M08 – boundary change `income >= 1000` → `income > 1000`
+// Exactly $1 000 income with sufficient age must be eligible.
+test('isEligible returns true for income exactly 1000 (kills M08)', () => {
+  assert.strictEqual(isEligible(20, 1000), true);
+});
+
+// M09 – logical‑operator change `&&` → `||`
+// Age < 18 but income ≥ 1000 must be **ineligible**; the mutant would say true.
+test('isEligible requires BOTH age ≥ 18 AND income ≥ 1000 (kills M09)', () => {
+  assert.strictEqual(isEligible(17, 2000), false);
+});
+
+// M10 – arithmetic change `quantity * price` → `quantity + price`
+// For a normal (non‑discount) order the subtotal must be the product, not the sum.
+test('discountedTotal uses multiplication, not addition (kills M10)', () => {
+  const result = discountedTotal(10, 5); // subtotal = 50, no discount
+  assert.strictEqual(result, 50);
+});
+```
+
+### Why these assertions kill the mutants  
+
+| Mutant | Change introduced | Test that fails the mutant |
+|--------|-------------------|----------------------------|
+| **M01** | `>=` → `>` | `subtotal = 100` → original returns `90`; mutant returns `100` |
+| **M02** | `* 0.9` → `* 1.0` | `subtotal = 120` → original returns `108`; mutant returns `120` |
+| **M03** | `<= 1` → `< 1` | `weightKg = 1` → original returns `4.99`; mutant returns `7.99` |
+| **M04** | `<= 5` → `< 5` | `weightKg = 5` → original returns `7.99`; mutant returns `12.99` |
+| **M05** | `Math.min(100,…)` → `Math.min(99,…)` | `score = 150` → original returns `100`; mutant returns `99` |
+| **M06** | `Math.max(0,…)` → `Math.max(1,…)` | `score = -5` → original returns `0`; mutant returns `1` |
+| **M07** | `age >= 18` → `age > 18` | `age = 18` → original returns `true`; mutant returns `false` |
+| **M08** | `income >= 1000` → `income > 1000` | `income = 1000` → original returns `true`; mutant returns `false` |
+| **M09** | `&&` → `||` | `age = 17, income = 2000` → original returns `false`; mutant returns `true` |
+| **M10** | `quantity * price` → `quantity + price` | `price = 10, quantity = 5` → original returns `50`; mutant returns `15` |
+
+All tests use **exact value assertions** (`assert.strictEqual`) so any deviation caused by a mutant will cause the test to fail, guaranteeing that each surviving mutant is killed. No source files are edited, and the original weak test remains untouched.
+[2026-12-19T13:46:13.704Z] [tirion_worker] started
+[2026-12-19T13:47:06.718Z] [tirion_worker] {"status":"completed","exitCode":0}
+[2026-12-19T13:47:06.728Z] [mutation_after] started
+[2026-12-19T13:47:09.735Z] [mutation_after] {"status":"completed","score":100}
+[2026-12-19T13:47:10.806Z] [verifier] Score before: 0%
+Score after: 100%
+Killed IDs: ["M01","M02","M03","M04","M05","M06","M07","M08","M09","M10"]
+Surviving IDs: []
+[2026-12-19T13:47:10.806Z] [REFUSAL] Sonar gate not computed/passed
+[2026-12-19T13:47:10.806Z] [gate_evaluation] {"decision":"refuse","reasons":["Sonar gate status is \"not_computed\", must be \"passed\""]}
