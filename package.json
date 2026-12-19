@@ -1,0 +1,17 @@
+{
+  "name": "false-green-hunter",
+  "version": "1.0.0",
+  "description": "Overnight Omega agents mutate code, Tirion strengthens tests that let mutants survive, no PR until mutants die and SonarQube passes.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Superfly",
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0"
+  }
+}
