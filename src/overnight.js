@@ -385,10 +385,8 @@ export async function runOvernight(options = {}, deps = {}) {
     }
     saveCheckpoint(state, runsDir);
 
-    let interrupted = false;
-    const handleSignal = () => {
-        interrupted = true;
-        log('interrupted', 'Process interrupted, saving checkpoint.');
+        const handleSignal = () => {
+              log('interrupted', 'Process interrupted, saving checkpoint.');
         saveCheckpoint(state, runsDir);
         process.exit(130);
     };
@@ -453,7 +451,7 @@ export async function runOvernight(options = {}, deps = {}) {
             saveCheckpoint(state, runsDir);
         }
 
-        while (state.cycle < state.maxCycles && nowFn() < new Date(state.deadlineAt).getTime() && !interrupted) {
+        while (state.cycle < state.maxCycles && nowFn() < new Date(state.deadlineAt).getTime() ) {
             state.cycle++;
             const cycleNum = state.cycle;
             state.phase = `cycle_${cycleNum}_recheck`;
