@@ -279,6 +279,7 @@ export async function runOvernight(options = {}, deps = {}) {
             SONAR_API_BASE: config.sonarApiBase || process.env.SONAR_API_BASE || 'http://127.0.0.1:8793',
             SONAR_TOKEN: process.env.SONAR_TOKEN || 'dummy'
         };
+        delete env.FG_CRASH_AFTER;
         const tirionBin = path.join(process.env.HOME || '', '.local/bin/tirion');
         if (fs.existsSync(tirionBin)) {
             env.TIRION_BIN = tirionBin;
