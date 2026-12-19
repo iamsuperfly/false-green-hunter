@@ -298,7 +298,6 @@ The hunt engine performs initial mutation testing, coordinates Omega planning, l
 - **SonarQube Cloud / MCP**: Source quality gate inspection and standard tool serving.
 - **Gemini 3.5 Flash-Lite**: LLM model powering Tirion worker test generation.
 - **Groq gpt-oss-120b**: Open gateway LLM model powering Omega agents.
-- **Muse Supervision**: Enforces prompts, reviews tests, refuses weak outputs, and records proof without authoring implementation code.
 
 ---
 
