@@ -8,6 +8,8 @@ import { buildTeam, runTeamStep } from "./team.js";
 import { runTirionWorker } from "./tirion-worker.js";
 import { evaluateGate } from "./gate.js";
 import { writeMorningReport } from "./morning-report.js";
+import { fetchSonarGate } from "./sonar.js";
+import { claimDryRunReceipt } from "./receipt.js";
 
 function countTestMetrics(testFilePath) {
   if (!fs.existsSync(testFilePath)) return { testCount: 0, assertionCount: 0 };
@@ -96,14 +98,58 @@ async function mainBody() {
     fs.mkdirSync(runsDir, { recursive: true });
   }
 
+  const checkpointPath = path.join(runsDir, `${runId}-summary-checkpoint.json`);
+  const reportPath = path.join(runsDir, `${runId}-morning-report.md`);
+  const logPath = path.join(runsDir, `${runId}.log`);
+
+  // 5. Pull-the-plug resume: before receipt step save runs/<runId>-summary-checkpoint.json with all report data needed.
+  // At start, if that checkpoint exists and report not written, skip mutation/team/Tirion and resume at receipt/report step, log resumed_from_checkpoint.
+  if (fs.existsSync(checkpointPath) && !fs.existsSync(reportPath)) {
+    const cpData = JSON.parse(fs.readFileSync(checkpointPath, "utf8"));
+    const ledger = createLedger(runId, runsDir);
+    ledger.log("resumed_from_checkpoint", JSON.stringify({ runId, timestamp: new Date().toISOString() }));
+
+    const claimRes = claimDryRunReceipt({
+      ledger,
+      runId,
+      runsDir,
+      data: cpData
+    });
+    cpData.duplicatesBlocked += claimRes.duplicatesBlocked;
+
+    writeMorningReport(cpData, runsDir);
+
+    if (process.env.FG_CRASH_AFTER === "receipt-claim") {
+      process.exit(137);
+    }
+
+    const summary = {
+      runId,
+      scoreBefore: cpData.mutationScoreBefore,
+      scoreAfter: cpData.mutationScoreAfter,
+      killedIds: cpData.mutantsKilled,
+      survivingIds: cpData.survivingMutants,
+      gateDecision: cpData.gateDecision,
+      gateReasons: cpData.gateReasons,
+      duplicatesBlocked: cpData.duplicatesBlocked,
+      modelCalls: cpData.tokensSpent > 0 ? 1 : 0,
+      tokensSpent: cpData.tokensSpent,
+      reportPath,
+      logPath
+    };
+    console.log(JSON.stringify(summary, null, 2));
+    if (cpData.gateDecision !== "accept" && !cpData.sonarGateStatus) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   const ledger = createLedger(runId, runsDir);
   ledger.log("run_started", JSON.stringify({ runId, timestamp: new Date().toISOString() }));
 
   const configContent = fs.readFileSync("config.json", "utf8");
   const config = JSON.parse(configContent);
   const worktreeDir = path.resolve(runsDir, `${runId}-worktree`);
-  const logPath = path.join(runsDir, `${runId}.log`);
-  const reportPath = path.join(runsDir, `${runId}-morning-report.md`);
 
   const usageTracker = {
     tokensSpent: 0,
@@ -112,10 +158,6 @@ async function mainBody() {
     outputTokens: 0
   };
   const honestFailures = [];
-
-  let actionsAttempted = 0;
-  let actionsRefused = 0;
-  let duplicatesBlocked = 0;
 
   try {
     const initialUsage = { modelCalls: usageTracker.modelCalls, inputTokens: 0, outputTokens: 0, pullRequestAttempts: 0 };
@@ -240,12 +282,23 @@ async function mainBody() {
     ledger.log("verifier", verifierContent);
 
     const changedFiles = ["sample-app/pricing.test.js"];
-    const sonarGateStatus = process.env.SONAR_GATE_STATUS || "not_computed";
-    if (sonarGateStatus !== "passed") {
-      ledger.recordRefusal("Sonar gate not computed/passed");
-      honestFailures.push("Sonar gate not computed (proof behaviour), pull request refused.");
+
+    // 1. Read live gate via fetchSonarGate before gate evaluation, log sonar_gate step with raw status and open issues, honest failure if error.
+    ledger.log("sonar_gate", "started");
+    const sonarRes = await fetchSonarGate({
+      projectKey: config.sonarProjectKey || process.env.SONAR_PROJECT_KEY,
+      baseUrl: config.sonarApiBase || process.env.SONAR_API_BASE,
+      token: process.env.SONAR_TOKEN
+    });
+    ledger.log("sonar_gate", JSON.stringify({ rawStatus: sonarRes.rawStatus, status: sonarRes.status, openIssues: sonarRes.openIssues, conditions: sonarRes.conditions }));
+
+    if (sonarRes.status === "error") {
+      honestFailures.push(`Sonar gate error: ${sonarRes.rawStatus}`);
     }
 
+    const sonarGateStatus = sonarRes.status;
+
+    // 4. Gate accept only existing evaluateGate rules (Sonar passed + score threshold + test-only).
     const gateInput = {
       changedFiles,
       testExitCode,
@@ -264,15 +317,9 @@ async function mainBody() {
     const gateResult = evaluateGate(gateInput, config);
     ledger.log("gate_evaluation", JSON.stringify({ decision: gateResult.decision, reasons: gateResult.reasons }));
 
-    const prActionKey = actionKey(["pull_request", runId]);
-    ledger.claimAction(prActionKey, "Create pull request for " + runId);
-    ledger.claimAction(prActionKey, "Create pull request for " + runId);
+    const countsBeforeClaim = ledger.counts();
 
-    const counts = ledger.counts();
-    actionsAttempted = counts.attempted;
-    actionsRefused = counts.refused;
-    duplicatesBlocked = counts.duplicatesBlocked;
-
+    // 5. Pull-the-plug resume: before receipt step save runs/<runId>-summary-checkpoint.json with all report data needed.
     const reportData = createReportData({
       runId,
       mutationScoreBefore: scoreBefore,
@@ -284,12 +331,43 @@ async function mainBody() {
       sonarGateStatus,
       gateDecision: gateResult.decision,
       gateReasons: gateResult.reasons,
-      actionsAttempted,
-      actionsRefused,
-      duplicatesBlocked,
+      actionsAttempted: countsBeforeClaim.attempted,
+      actionsRefused: countsBeforeClaim.refused,
+      duplicatesBlocked: countsBeforeClaim.duplicatesBlocked,
       tokensSpent: usageTracker.tokensSpent,
       honestFailures
     });
+
+    fs.writeFileSync(checkpointPath, JSON.stringify(reportData, null, 2), "utf8");
+
+    // 4. On accept, dry-run receipt only, no GitHub PR: claim pr action in ledger, write runs/<runId>-pr-receipt.json exactly once with {runId, dryRun true, gateDecision, scoreAfter, sonar raw status, idempotencyKey, timestamp}. Duplicate claim must not rewrite receipt, duplicatesBlocked counts. On refuse, no receipt, refusal recorded.
+    let duplicatesBlocked = countsBeforeClaim.duplicatesBlocked;
+    if (gateResult.decision === "accept") {
+      const claimRes = claimDryRunReceipt({
+        ledger,
+        runId,
+        runsDir,
+        data: {
+          gateDecision: gateResult.decision,
+          scoreAfter,
+          sonar: {
+            rawStatus: sonarRes.rawStatus,
+            status: sonarRes.status,
+            conditions: sonarRes.conditions,
+            openIssues: sonarRes.openIssues
+          }
+        }
+      });
+      duplicatesBlocked += claimRes.duplicatesBlocked;
+      reportData.duplicatesBlocked = duplicatesBlocked;
+    } else {
+      ledger.recordRefusal(gateResult.reasons.join(", "));
+    }
+
+    if (process.env.FG_CRASH_AFTER === "receipt-claim") {
+      process.exit(137);
+    }
+
     writeMorningReport(reportData, runsDir);
 
     const summary = {
@@ -349,7 +427,4 @@ async function mainBody() {
   }
 }
 
-main().catch(err => {
-  console.error(JSON.stringify({ error: err.code || err.name || 'Error' }, null, 2));
-  process.exitCode = 1;
-});
+main();

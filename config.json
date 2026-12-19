@@ -7,6 +7,8 @@
   "mutationScoreThresholdPercent": 90,
   "sonarProjectKey": "iamsuperfly_false-green-hunter",
   "sonarProjectUrl": "https://sonarcloud.io/project/overview?id=iamsuperfly_false-green-hunter",
+  "sonarApiBase": "http://127.0.0.1:8793",
+  "sonarOrganization": "iamsuperfly",
   "targetFile": "sample-app/pricing.js",
   "testCommand": "node --test sample-app/pricing.test.js"
 }

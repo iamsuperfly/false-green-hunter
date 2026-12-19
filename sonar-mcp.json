@@ -1,0 +1,15 @@
+{
+  "sonarqube": {
+    "transport": "stdio",
+    "command": "node",
+    "args": [
+      "src/sonar-mcp.js"
+    ],
+    "required": true,
+    "env": {
+      "SONAR_API_BASE": "http://127.0.0.1:8793",
+      "SONAR_TOKEN": "dummy-local-proxy",
+      "SONAR_PROJECT_KEY": "iamsuperfly_false-green-hunter"
+    }
+  }
+}
