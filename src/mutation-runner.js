@@ -1,40 +1,49 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
-import { execSync } from 'node:child_process';
-import { MUTANTS } from './mutants.js';
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { MUTANTS } from "./mutants.js";
+
+const GIT_BIN = "/usr/bin/git";
 
 function computeSha256(buffer) {
-  return crypto.createHash('sha256').update(buffer).digest('hex');
+  return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+function pushResult(results, mutant, status, descriptionSuffix = "") {
+  results.push({
+    id: mutant.id,
+    description: mutant.description + descriptionSuffix,
+    status
+  });
 }
 
 export function runMutations(options = {}) {
   const requireCleanTree = options.requireCleanTree ?? true;
-  const configPath = options.configPath || 'config.json';
+  const configPath = options.configPath || "config.json";
   
   let config = {};
   try {
-    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   } catch (e) {
     // default
   }
 
-  const targetFile = config.targetFile || 'sample-app/pricing.js';
-  const testCommand = config.testCommand || 'node --test sample-app/pricing.test.js';
+  const targetFile = config.targetFile || "sample-app/pricing.js";
+  const testCommand = config.testCommand || "node --test sample-app/pricing.test.js";
 
   if (requireCleanTree) {
     try {
-      const statusOutput = execSync('git status --porcelain', { encoding: 'utf8' });
-      const lines = statusOutput.split('\n').map(l => l.trim()).filter(Boolean);
-      const nonRunsLines = lines.filter(l => !l.startsWith('?? runs/') && !l.includes('runs/'));
+      const statusOutput = execFileSync(GIT_BIN, ["status", "--porcelain"], { encoding: "utf8" });
+      const lines = statusOutput.split("\n").map(l => l.trim()).filter(Boolean);
+      const nonRunsLines = lines.filter(l => !l.startsWith("?? runs/") && !l.includes("runs/"));
       if (nonRunsLines.length > 0) {
-        throw new Error(`Working tree is dirty:\n${nonRunsLines.join('\n')}`);
+        throw new Error(`Working tree is dirty:\n${nonRunsLines.join("\n")}`);
       }
     } catch (e) {
-      if (e.message && e.message.includes('Working tree is dirty')) {
+      if (e.message && e.message.includes("Working tree is dirty")) {
         throw e;
       }
-      // If git is not available or fails, we might permit or throw. But repo has git.
     }
   }
 
@@ -47,52 +56,39 @@ export function runMutations(options = {}) {
   const results = [];
   const startTime = Date.now();
 
+  const testCmdParts = testCommand.trim().split(/\s+/);
+  if (testCmdParts.length !== 3 || testCmdParts[0] !== "node" || testCmdParts[1] !== "--test") {
+    throw new Error(`Refusing unsafe testCommand: ${testCommand}`);
+  }
+  const testFileArg = testCmdParts[2];
+  if (!/^sample-app\/[\w.-]+\.test\.js$/.test(testFileArg) && !/^test\/[\w.-]+\.test\.js$/.test(testFileArg)) {
+    throw new Error(`Refusing unsafe test file argument in testCommand: ${testFileArg}`);
+  }
+
   for (const mutant of MUTANTS) {
-    const mutantStart = Date.now();
-    let status = 'survived';
-    let fileContent = originalBytes.toString('utf8');
+    let fileContent = originalBytes.toString("utf8");
 
     if (!fileContent.includes(mutant.find)) {
-      status = 'error';
-      survived++; // counted as survived per specs
-      results.push({
-        id: mutant.id,
-        description: mutant.description + ' [ERROR: find string absent]',
-        status: 'survived'
-      });
+      survived++;
+      pushResult(results, mutant, "survived", " [ERROR: find string absent]");
       continue;
     }
 
     const modifiedContent = fileContent.replace(mutant.find, mutant.replace);
-    fs.writeFileSync(targetFile, modifiedContent, 'utf8');
+    fs.writeFileSync(targetFile, modifiedContent, "utf8");
 
     try {
-      execSync(testCommand, { stdio: 'ignore', timeout: 30000 });
-      // If test exits 0 -> survived
+      execFileSync(process.execPath, ["--test", testFileArg], { stdio: "ignore", timeout: 30000 });
       survived++;
-      results.push({
-        id: mutant.id,
-        description: mutant.description,
-        status: 'survived'
-      });
+      pushResult(results, mutant, "survived");
     } catch (err) {
-      // If test exits non-zero or times out -> check if timeout
-      const isTimeout = err.signal === 'SIGTERM' || err.status === null || (err.message && err.message.includes('timed out'));
+      const isTimeout = err.signal === "SIGTERM" || err.status === null || (err.message && err.message.includes("timed out"));
       if (isTimeout) {
-        status = 'error';
         survived++;
-        results.push({
-          id: mutant.id,
-          description: mutant.description + ' [ERROR: test timed out]',
-          status: 'survived'
-        });
+        pushResult(results, mutant, "survived", " [ERROR: test timed out]");
       } else {
         killed++;
-        results.push({
-          id: mutant.id,
-          description: mutant.description,
-          status: 'killed'
-        });
+        pushResult(results, mutant, "killed");
       }
     } finally {
       fs.writeFileSync(targetFile, originalBytes);
@@ -119,10 +115,9 @@ export function runMutations(options = {}) {
   return summary;
 }
 
-// CLI main if run directly
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   try {
-    const allowDirty = process.argv.includes('--allow-dirty');
+    const allowDirty = process.argv.includes("--allow-dirty");
     const report = runMutations({ requireCleanTree: !allowDirty });
     console.log(JSON.stringify(report, null, 2));
   } catch (err) {

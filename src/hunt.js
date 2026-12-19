@@ -1,17 +1,17 @@
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-import { createLedger, actionKey } from './ledger.js';
-import { checkBudget } from './budget.js';
-import { runMutations } from './mutation-runner.js';
-import { buildTeam, runTeamStep } from './team.js';
-import { runTirionWorker } from './tirion-worker.js';
-import { evaluateGate } from './gate.js';
-import { writeMorningReport } from './morning-report.js';
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { createLedger, actionKey } from "./ledger.js";
+import { checkBudget } from "./budget.js";
+import { runMutations } from "./mutation-runner.js";
+import { buildTeam, runTeamStep } from "./team.js";
+import { runTirionWorker } from "./tirion-worker.js";
+import { evaluateGate } from "./gate.js";
+import { writeMorningReport } from "./morning-report.js";
 
 function countTestMetrics(testFilePath) {
   if (!fs.existsSync(testFilePath)) return { testCount: 0, assertionCount: 0 };
-  const content = fs.readFileSync(testFilePath, 'utf8');
+  const content = fs.readFileSync(testFilePath, "utf8");
   const testCount = (content.match(/\btest\s*\(/g) || []).length;
   const assertionCount = (content.match(/\bassert\.\w+\s*\(|\bassert\s*\(/g) || []).length;
   return { testCount, assertionCount };
@@ -20,39 +20,97 @@ function countTestMetrics(testFilePath) {
 function hashFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const content = fs.readFileSync(filePath);
-  return crypto.createHash('sha256').update(content).digest('hex');
+  return crypto.createHash("sha256").update(content).digest("hex");
 }
 
 async function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function createReportData({
+  runId,
+  mutationScoreBefore,
+  mutationScoreAfter,
+  mutantsKilled,
+  survivingMutants,
+  testRuntimeMs,
+  sonarProjectUrl,
+  sonarGateStatus,
+  gateDecision,
+  gateReasons,
+  actionsAttempted,
+  actionsRefused,
+  duplicatesBlocked,
+  tokensSpent,
+  honestFailures
+}) {
+  return {
+    runId,
+    mutationScoreBefore,
+    mutationScoreAfter,
+    mutantsKilled,
+    survivingMutants,
+    testRuntimeMs,
+    sonarProjectUrl,
+    sonarGateStatus,
+    gateDecision,
+    gateReasons,
+    actionsAttempted,
+    actionsRefused,
+    duplicatesBlocked,
+    tokensSpent,
+    honestFailures
+  };
+}
+
+async function trackUsage(app, role, prompt, tracker) {
+  const res = await runTeamStep(app, role, prompt);
+  tracker.modelCalls++;
+  tracker.tokensSpent += (res.usage?.totalTokens || 0);
+  tracker.inputTokens += res.usage?.inputTokens || 0;
+  tracker.outputTokens += res.usage?.outputTokens || 0;
+  return res.content;
+}
+
 async function main() {
+  try {
+    await mainBody();
+  } catch (err) {
+    console.error(JSON.stringify({ error: err.message }, null, 2));
+    process.exitCode = 1;
+  }
+}
+
+async function mainBody() {
   const args = process.argv.slice(2);
-  let runId = 'run-' + Date.now();
+  let runId = "run-" + Date.now();
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--run-id' && args[i + 1]) {
+    if (args[i] === "--run-id" && args[i + 1]) {
       runId = args[i + 1];
       i++;
     }
   }
 
-  const runsDir = 'runs';
+  const runsDir = "runs";
   if (!fs.existsSync(runsDir)) {
     fs.mkdirSync(runsDir, { recursive: true });
   }
 
   const ledger = createLedger(runId, runsDir);
-  ledger.log('run_started', JSON.stringify({ runId, timestamp: new Date().toISOString() }));
+  ledger.log("run_started", JSON.stringify({ runId, timestamp: new Date().toISOString() }));
 
-  const configContent = fs.readFileSync('config.json', 'utf8');
+  const configContent = fs.readFileSync("config.json", "utf8");
   const config = JSON.parse(configContent);
   const worktreeDir = path.resolve(runsDir, `${runId}-worktree`);
   const logPath = path.join(runsDir, `${runId}.log`);
   const reportPath = path.join(runsDir, `${runId}-morning-report.md`);
 
-  let tokensSpent = 0;
-  let modelCalls = 0;
+  const usageTracker = {
+    tokensSpent: 0,
+    modelCalls: 0,
+    inputTokens: 0,
+    outputTokens: 0
+  };
   const honestFailures = [];
 
   let actionsAttempted = 0;
@@ -60,83 +118,63 @@ async function main() {
   let duplicatesBlocked = 0;
 
   try {
-    // 1. Budget check before model calls
-    const initialUsage = { modelCalls, inputTokens: 0, outputTokens: 0, pullRequestAttempts: 0 };
+    const initialUsage = { modelCalls: usageTracker.modelCalls, inputTokens: 0, outputTokens: 0, pullRequestAttempts: 0 };
     const budgetCheck = checkBudget(initialUsage, config);
     if (!budgetCheck.ok) {
-      throw new Error(`Budget check failed initially: ${budgetCheck.reasons.join(', ')}`);
+      throw new Error(`Budget check failed initially: ${budgetCheck.reasons.join(", ")}`);
     }
 
-    // 2. Mutation run before, on main tree, requireCleanTree true
-    ledger.log('mutation_before', 'started');
+    ledger.log("mutation_before", "started");
     const mutationBeforeStart = Date.now();
     const mutantResultBefore = runMutations({ requireCleanTree: true });
     const mutationBeforeRuntime = Date.now() - mutationBeforeStart;
-    ledger.log('mutation_before', JSON.stringify({ status: 'completed', score: mutantResultBefore.scorePercent }));
+    ledger.log("mutation_before", JSON.stringify({ status: "completed", score: mutantResultBefore.scorePercent }));
 
     const scoreBefore = mutantResultBefore.scorePercent;
-    const survivingBefore = mutantResultBefore.results.filter(r => r.status === 'survived');
+    const survivingBefore = mutantResultBefore.results.filter(r => r.status === "survived");
     const survivingIds = survivingBefore.map(r => r.id);
 
-    // Hash main sample-app/pricing.test.js before work
-    const mainTestPath = path.resolve('sample-app/pricing.test.js');
+    const mainTestPath = path.resolve("sample-app/pricing.test.js");
     const mainTestHashBefore = hashFile(mainTestPath);
-    const pricingJsContent = fs.readFileSync(path.resolve('sample-app/pricing.js'), 'utf8');
-    const weakTestContent = fs.readFileSync(mainTestPath, 'utf8');
+    const pricingJsContent = fs.readFileSync(path.resolve("sample-app/pricing.js"), "utf8");
+    const weakTestContent = fs.readFileSync(mainTestPath, "utf8");
 
-    // 4. Setup worktree with git init and local git config
-    ledger.log('setup_worktree', 'started');
+    ledger.log("setup_worktree", "started");
     if (fs.existsSync(worktreeDir)) {
       fs.rmSync(worktreeDir, { recursive: true, force: true });
     }
     fs.mkdirSync(worktreeDir, { recursive: true });
     
-    fs.cpSync('sample-app', path.join(worktreeDir, 'sample-app'), { recursive: true });
-    fs.cpSync('src', path.join(worktreeDir, 'src'), { recursive: true });
-    fs.copyFileSync('config.json', path.join(worktreeDir, 'config.json'));
-    fs.copyFileSync('package.json', path.join(worktreeDir, 'package.json'));
+    fs.cpSync("sample-app", path.join(worktreeDir, "sample-app"), { recursive: true });
+    fs.cpSync("src", path.join(worktreeDir, "src"), { recursive: true });
+    fs.copyFileSync("config.json", path.join(worktreeDir, "config.json"));
+    fs.copyFileSync("package.json", path.join(worktreeDir, "package.json"));
 
-    const { execSync } = await import('child_process');
-    execSync('git init', { cwd: worktreeDir, stdio: 'ignore' });
-    execSync('git config user.name "Tirion Worker"', { cwd: worktreeDir, stdio: 'ignore' });
-    execSync('git config user.email "worker@tirion.local"', { cwd: worktreeDir, stdio: 'ignore' });
-    execSync('git add .', { cwd: worktreeDir, stdio: 'ignore' });
-    execSync('git commit -m "Baseline worktree commit"', { cwd: worktreeDir, stdio: 'ignore' });
-    ledger.log('setup_worktree', 'completed');
+    const { execFileSync } = await import("child_process");
+    execFileSync("/usr/bin/git", ["init"], { cwd: worktreeDir, stdio: "ignore" });
+    execFileSync("/usr/bin/git", ["config", "user.name", "Tirion Worker"], { cwd: worktreeDir, stdio: "ignore" });
+    execFileSync("/usr/bin/git", ["config", "user.email", "worker@tirion.local"], { cwd: worktreeDir, stdio: "ignore" });
+    execFileSync("/usr/bin/git", ["add", "."], { cwd: worktreeDir, stdio: "ignore" });
+    execFileSync("/usr/bin/git", ["commit", "-m", "Baseline worktree commit"], { cwd: worktreeDir, stdio: "ignore" });
+    ledger.log("setup_worktree", "completed");
 
-    const worktreeTestPath = path.join(worktreeDir, 'sample-app', 'pricing.test.js');
+    const worktreeTestPath = path.join(worktreeDir, "sample-app", "pricing.test.js");
     const worktreeTestHashBefore = hashFile(worktreeTestPath);
 
-    // 3. Space Omega agent steps with a 20 second delay before hunter and verifier
-    /* Removed 20 second quota waits */
-
-    modelCalls++;
-    const usageTracker = { inputTokens: 0, outputTokens: 0 };
-    const { app, agents } = buildTeam();
+    const { app } = buildTeam();
 
     const plannerPrompt = `Here are the surviving mutant IDs and descriptions: ${JSON.stringify(survivingBefore)}. Name surviving mutant IDs and assign hunter one job.`;
-    const plannerRes = await runTeamStep(app, 'planner', plannerPrompt);
-    tokensSpent += (plannerRes.usage?.totalTokens || 0);
-    usageTracker.inputTokens += plannerRes.usage?.inputTokens || 0;
-    usageTracker.outputTokens += plannerRes.usage?.outputTokens || 0;
-    ledger.log('planner', plannerRes.content);
+    const plannerContent = await trackUsage(app, "planner", plannerPrompt, usageTracker);
+    ledger.log("planner", plannerContent);
 
-    // Delay 20 seconds before hunter step
-    /* Removed 20 second quota waits */
-
-    modelCalls++;
-    const hunterPrompt = `Planner output: ${plannerRes.content}. Surviving mutant IDs: ${JSON.stringify(survivingBefore.map(m => m.id))}. Mutant descriptions: ${JSON.stringify(survivingBefore.map(m => m.description))}. Pricing.js source code: ${pricingJsContent}. Weak test file contents: ${weakTestContent}. Propose exact strong test assertions that kill named surviving mutants in sample-app/pricing.test.js. Test files only, never source edits.`;
-    const hunterRes = await runTeamStep(app, 'hunter', hunterPrompt);
-    tokensSpent += (hunterRes.usage?.totalTokens || 0);
-    usageTracker.inputTokens += hunterRes.usage?.inputTokens || 0;
-    usageTracker.outputTokens += hunterRes.usage?.outputTokens || 0;
-    ledger.log('hunter', hunterRes.content);
+    const hunterPrompt = `Planner output: ${plannerContent}. Surviving mutant IDs: ${JSON.stringify(survivingBefore.map(m => m.id))}. Mutant descriptions: ${JSON.stringify(survivingBefore.map(m => m.description))}. Pricing.js source code: ${pricingJsContent}. Weak test file contents: ${weakTestContent}. Propose exact strong test assertions that kill named surviving mutants in sample-app/pricing.test.js. Test files only, never source edits.`;
+    const hunterContent = await trackUsage(app, "hunter", hunterPrompt, usageTracker);
+    ledger.log("hunter", hunterContent);
 
     const metricsBefore = countTestMetrics(worktreeTestPath);
 
-    // 6. Tirion worker runs in worktree (absolute path in prompt, edit only worktree test file)
-    ledger.log('tirion_worker', 'started');
-    const tirionPromptText = `Absolute worktree path: ${worktreeDir}. Strengthen only ${worktreeDir}/sample-app/pricing.test.js. Never touch main tree path. Keep weak tests. Add exact assertions, run node --test ${worktreeDir}/sample-app/pricing.test.js, fix failures, reply TESTS STRENGTHENED. Surviving mutants: ${JSON.stringify(survivingBefore)}. Hunter proposal: ${hunterRes.content}.`;
+    ledger.log("tirion_worker", "started");
+    const tirionPromptText = `Absolute worktree path: ${worktreeDir}. Strengthen only ${worktreeDir}/sample-app/pricing.test.js. Never touch main tree path. Keep weak tests. Add exact assertions, run node --test ${worktreeDir}/sample-app/pricing.test.js, fix failures, reply TESTS STRENGTHENED. Surviving mutants: ${JSON.stringify(survivingBefore)}. Hunter proposal: ${hunterContent}.`;
     const tirionLogPath = path.join(runsDir, `${runId}-tirion.log`);
     
     let tirionExit = 0;
@@ -152,36 +190,33 @@ async function main() {
       tirionExit = 1;
       honestFailures.push(`Tirion worker error: ${err.message}`);
     }
-    ledger.log('tirion_worker', JSON.stringify({ status: 'completed', exitCode: tirionExit }));
+    ledger.log("tirion_worker", JSON.stringify({ status: "completed", exitCode: tirionExit }));
 
-    // Check main tree test file hash and worktree test file hash
     const mainTestHashAfter = hashFile(mainTestPath);
     const worktreeTestHashAfter = hashFile(worktreeTestPath);
 
     if (mainTestHashBefore !== mainTestHashAfter) {
-      // Main file changed! Restore main file bytes, record honest failure, exit non-zero after report.
-      fs.writeFileSync(mainTestPath, weakTestContent, 'utf8');
-      honestFailures.push('Main tree sample-app/pricing.test.js was modified by worker; restored main file bytes.');
-      ledger.log('main_tree_violation', 'Main sample-app/pricing.test.js was changed by worker and restored');
+      fs.writeFileSync(mainTestPath, weakTestContent, "utf8");
+      honestFailures.push("Main tree sample-app/pricing.test.js was modified by worker; restored main file bytes.");
+      ledger.log("main_tree_violation", "Main sample-app/pricing.test.js was changed by worker and restored");
     }
 
     if (worktreeTestHashBefore === worktreeTestHashAfter) {
-      honestFailures.push('Worker made no change to worktree test file.');
-      ledger.log('worker_no_change', 'Worker made no change to worktree test file');
+      honestFailures.push("Worker made no change to worktree test file.");
+      ledger.log("worker_no_change", "Worker made no change to worktree test file");
     }
 
-    // 7. Mutation run after, inside worktree with --allow-dirty
-    ledger.log('mutation_after', 'started');
+    ledger.log("mutation_after", "started");
     const mutationAfterStart = Date.now();
     let mutantResultAfter = { scorePercent: scoreBefore, killed: [], survived: survivingIds, results: mutantResultBefore.results };
     let testExitCode = 1;
     try {
-      const { spawnSync } = await import('child_process');
-      const mutateOut = execSync('node src/mutation-runner.js --allow-dirty', { cwd: worktreeDir, encoding: 'utf8' });
+      const { spawnSync } = await import("child_process");
+      const mutateOut = execFileSync(process.execPath, ["src/mutation-runner.js", "--allow-dirty"], { cwd: worktreeDir, encoding: "utf8" });
       const parsed = JSON.parse(mutateOut.trim());
       mutantResultAfter = parsed;
 
-      const testRunRes = spawnSync('node', ['--test', 'sample-app/pricing.test.js'], { cwd: worktreeDir, encoding: 'utf8' });
+      const testRunRes = spawnSync(process.execPath, ["--test", "sample-app/pricing.test.js"], { cwd: worktreeDir, encoding: "utf8" });
       testExitCode = testRunRes.status;
       if (testExitCode !== 0) {
         honestFailures.push(`Worktree tests failed with exit code ${testExitCode}: ${testRunRes.stderr || testRunRes.stdout}`);
@@ -192,32 +227,23 @@ async function main() {
     }
     const mutationAfterRuntime = Date.now() - mutationAfterStart;
     const testRuntimeMs = mutationBeforeRuntime + mutationAfterRuntime;
-    ledger.log('mutation_after', JSON.stringify({ status: 'completed', score: mutantResultAfter.scorePercent }));
+    ledger.log("mutation_after", JSON.stringify({ status: "completed", score: mutantResultAfter.scorePercent }));
 
     const scoreAfter = mutantResultAfter.scorePercent;
-    const killedIds = mutantResultAfter.results.filter(r => r.status === 'killed').map(r => r.id);
-    const survivingAfterIds = mutantResultAfter.results.filter(r => r.status === 'survived').map(r => r.id);
+    const killedIds = mutantResultAfter.results.filter(r => r.status === "killed").map(r => r.id);
+    const survivingAfterIds = mutantResultAfter.results.filter(r => r.status === "survived").map(r => r.id);
 
     const metricsAfter = countTestMetrics(worktreeTestPath);
 
-    // Delay 20 seconds before verifier step
-    /* Removed 20 second quota waits */
-
-    // 8. Omega verifier step reporting before score, after score, killed and surviving IDs as evidence only
-    modelCalls++;
     const verifierPrompt = `Report evidence only: score before ${scoreBefore}%, score after ${scoreAfter}%, killed IDs ${JSON.stringify(killedIds)}, surviving IDs ${JSON.stringify(survivingAfterIds)}. Deterministic gate alone decides.`;
-    const verifierRes = await runTeamStep(app, 'verifier', verifierPrompt);
-    tokensSpent += (verifierRes.usage?.totalTokens || 0);
-    usageTracker.inputTokens += verifierRes.usage?.inputTokens || 0;
-    usageTracker.outputTokens += verifierRes.outputTokens || 0;
-    ledger.log('verifier', verifierRes.content);
+    const verifierContent = await trackUsage(app, "verifier", verifierPrompt, usageTracker);
+    ledger.log("verifier", verifierContent);
 
-    // 9. Gate evaluation
-    const changedFiles = ['sample-app/pricing.test.js'];
-    const sonarGateStatus = process.env.SONAR_GATE_STATUS || 'not_computed';
-    if (sonarGateStatus !== 'passed') {
-      ledger.recordRefusal('Sonar gate not computed/passed');
-      honestFailures.push('Sonar gate not computed (proof behaviour), pull request refused.');
+    const changedFiles = ["sample-app/pricing.test.js"];
+    const sonarGateStatus = process.env.SONAR_GATE_STATUS || "not_computed";
+    if (sonarGateStatus !== "passed") {
+      ledger.recordRefusal("Sonar gate not computed/passed");
+      honestFailures.push("Sonar gate not computed (proof behaviour), pull request refused.");
     }
 
     const gateInput = {
@@ -225,7 +251,7 @@ async function main() {
       testExitCode,
       mutationScorePercent: scoreAfter,
       sonarGateStatus,
-      modelCalls,
+      modelCalls: usageTracker.modelCalls,
       inputTokens: usageTracker.inputTokens,
       outputTokens: usageTracker.outputTokens,
       pullRequestAttempts: 1,
@@ -236,36 +262,34 @@ async function main() {
     };
 
     const gateResult = evaluateGate(gateInput, config);
-    ledger.log('gate_evaluation', JSON.stringify({ decision: gateResult.decision, reasons: gateResult.reasons }));
+    ledger.log("gate_evaluation", JSON.stringify({ decision: gateResult.decision, reasons: gateResult.reasons }));
 
-    // 10. Idempotency proof: claim pull request action key twice through ledger
-    const prActionKey = actionKey(['pull_request', runId]);
-    const claim1 = ledger.claimAction(prActionKey, 'Create pull request for ' + runId);
-    const claim2 = ledger.claimAction(prActionKey, 'Create pull request for ' + runId);
+    const prActionKey = actionKey(["pull_request", runId]);
+    ledger.claimAction(prActionKey, "Create pull request for " + runId);
+    ledger.claimAction(prActionKey, "Create pull request for " + runId);
 
     const counts = ledger.counts();
     actionsAttempted = counts.attempted;
     actionsRefused = counts.refused;
     duplicatesBlocked = counts.duplicatesBlocked;
 
-    // 11. Morning report written
-    const reportData = {
+    const reportData = createReportData({
       runId,
       mutationScoreBefore: scoreBefore,
       mutationScoreAfter: scoreAfter,
       mutantsKilled: killedIds,
       survivingMutants: survivingAfterIds,
       testRuntimeMs,
-      sonarProjectUrl: config.sonarProjectUrl || 'https://sonarcloud.io',
+      sonarProjectUrl: config.sonarProjectUrl || "https://sonarcloud.io",
       sonarGateStatus,
       gateDecision: gateResult.decision,
       gateReasons: gateResult.reasons,
       actionsAttempted,
       actionsRefused,
       duplicatesBlocked,
-      tokensSpent,
+      tokensSpent: usageTracker.tokensSpent,
       honestFailures
-    };
+    });
     writeMorningReport(reportData, runsDir);
 
     const summary = {
@@ -277,8 +301,8 @@ async function main() {
       gateDecision: gateResult.decision,
       gateReasons: gateResult.reasons,
       duplicatesBlocked,
-      modelCalls,
-      tokensSpent,
+      modelCalls: usageTracker.modelCalls,
+      tokensSpent: usageTracker.tokensSpent,
       reportPath,
       logPath
     };
@@ -286,42 +310,46 @@ async function main() {
     console.log(JSON.stringify(summary, null, 2));
 
     if (mainTestHashBefore !== mainTestHashAfter || worktreeTestHashBefore === worktreeTestHashAfter) {
-      process.exit(1);
+      process.exitCode = 1;
     }
 
-    if (gateResult.decision !== 'accept') {
-      if (gateResult.reasons.some(r => r.includes('Sonar'))) {
-        process.exit(0);
+    if (gateResult.decision !== "accept") {
+      if (gateResult.reasons.some(r => r.includes("Sonar"))) {
+        process.exitCode = 0;
+      } else {
+        process.exitCode = 1;
       }
-      process.exit(1);
     }
   } catch (err) {
     honestFailures.push(`Fatal error: ${err.message}`);
-    ledger.log('fatal_error', err.message);
+    ledger.log("fatal_error", err.message);
     try {
-      const reportData = {
+      const reportData = createReportData({
         runId,
         mutationScoreBefore: 0,
         mutationScoreAfter: 0,
         mutantsKilled: [],
         survivingMutants: [],
         testRuntimeMs: 0,
-        sonarProjectUrl: config.sonarProjectUrl || 'https://sonarcloud.io',
-        sonarGateStatus: 'not_computed',
-        gateDecision: 'refuse',
+        sonarProjectUrl: config.sonarProjectUrl || "https://sonarcloud.io",
+        sonarGateStatus: "not_computed",
+        gateDecision: "refuse",
         gateReasons: [err.message],
         actionsAttempted: 0,
         actionsRefused: 0,
         duplicatesBlocked: 0,
         tokensSpent: 0,
         honestFailures
-      };
+      });
       writeMorningReport(reportData, runsDir);
     } catch {}
 
     console.error(JSON.stringify({ runId, error: err.message, honestFailures }, null, 2));
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-main();
+main().catch(err => {
+  console.error(JSON.stringify({ error: err.message }, null, 2));
+  process.exitCode = 1;
+});
