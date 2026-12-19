@@ -76,7 +76,7 @@ async function main() {
   try {
     await mainBody();
   } catch (err) {
-    console.error(JSON.stringify({ error: err.message }, null, 2));
+    console.error(JSON.stringify({ error: err.code || err.name || 'Error' }, null, 2));
     process.exitCode = 1;
   }
 }
@@ -344,12 +344,12 @@ async function mainBody() {
       writeMorningReport(reportData, runsDir);
     } catch {}
 
-    console.error(JSON.stringify({ runId, error: err.message, honestFailures }, null, 2));
+    console.error(JSON.stringify({ runId, error: err.code || err.name || 'Error', honestFailures }, null, 2));
     process.exitCode = 1;
   }
 }
 
 main().catch(err => {
-  console.error(JSON.stringify({ error: err.message }, null, 2));
+  console.error(JSON.stringify({ error: err.code || err.name || 'Error' }, null, 2));
   process.exitCode = 1;
 });
