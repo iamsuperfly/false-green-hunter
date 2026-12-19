@@ -1,0 +1,139 @@
+[2026-12-19T14:04:09.673Z] [run_started] {"runId":"proof-005","timestamp":"2026-12-19T14:04:09.673Z"}
+[2026-12-19T14:04:09.708Z] [mutation_before] started
+[2026-12-19T14:04:13.279Z] [mutation_before] {"status":"completed","score":0}
+[2026-12-19T14:04:13.279Z] [setup_worktree] started
+[2026-12-19T14:04:13.532Z] [setup_worktree] completed
+[2026-12-19T14:04:15.176Z] [planner] Surviving mutant IDs: M01, M02, M03, M04, M05, M06, M07, M08, M09, M10  
+
+Hunter job: Analyze the effect of mutation M06 (changing Math.max(0, …) to Math.max(1, …)) on the application’s behavior.
+[2026-12-19T14:04:19.051Z] [hunter] **File:** `sample‑app/pricing.test.js`  
+*(keep the original weak test – add the following strong tests after it)*  
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  discountedTotal,
+  shippingCost,
+  clampScore,
+  isEligible,
+} from './pricing.js';
+
+/* ------------------------------------------------------------------
+   Existing weak test – do **not** modify or delete it.
+------------------------------------------------------------------- */
+test('pricing functions type and greater than zero checks', () => {
+  assert.equal(typeof discountedTotal, 'function');
+  assert.equal(typeof shippingCost, 'function');
+  assert.equal(typeof clampScore, 'function');
+  assert.equal(typeof isEligible, 'function');
+
+  const dt = discountedTotal(10, 5);
+  assert.ok(dt > 0);
+
+  const sc = shippingCost(2);
+  assert.ok(sc > 0);
+
+  const cs = clampScore(50);
+  assert.ok(cs >= 0);
+
+  const ie = isEligible(20, 2000);
+  assert.ok(ie);
+});
+
+/* ------------------------------------------------------------------
+   Strong assertions that kill each surviving mutant
+------------------------------------------------------------------- */
+
+/* M01 & M02 – discount boundary (>= 100) and discount factor */
+test('discountedTotal applies 10 % discount exactly at subtotal = 100', () => {
+  // price = 20, quantity = 5 → subtotal = 100
+  const result = discountedTotal(20, 5);
+  assert.strictEqual(result, 90);          // 100 * 0.9
+});
+
+/* M10 – wrong subtotal operator (quantity * price → quantity + price) */
+test('discountedTotal uses multiplication, not addition, for subtotal', () => {
+  // price = 3, quantity = 4 → correct subtotal = 12
+  const result = discountedTotal(3, 4);
+  assert.strictEqual(result, 12);
+});
+
+/* M03 – weightKg == 1 uses the first shipping tier */
+test('shippingCost returns the 0‑kg‑to‑1‑kg tier for weightKg exactly 1', () => {
+  const cost = shippingCost(1);
+  assert.strictEqual(cost, 4.99);
+});
+
+/* M04 – weightKg == 5 uses the second shipping tier */
+test('shippingCost returns the 1‑kg‑to‑5‑kg tier for weightKg exactly 5', () => {
+  const cost = shippingCost(5);
+  assert.strictEqual(cost, 7.99);
+});
+
+/* M05 – clampScore caps at 100, not 99 */
+test('clampScore caps scores at 100 (not 99) for values above the ceiling', () => {
+  const capped = clampScore(150);
+  assert.strictEqual(capped, 100);
+});
+
+/* M06 – clampScore lower bound is 0, not 1 */
+test('clampScore never returns a negative value; lower bound is 0', () => {
+  const low = clampScore(-7);
+  assert.strictEqual(low, 0);
+});
+
+/* M07 – age boundary is >= 18, not > 18 */
+test('isEligible treats age exactly 18 as eligible when income condition holds', () => {
+  const eligible = isEligible(18, 2000);
+  assert.strictEqual(eligible, true);
+});
+
+/* M08 – income boundary is >= 1000, not > 1000 */
+test('isEligible treats income exactly 1000 as eligible when age condition holds', () => {
+  const eligible = isEligible(25, 1000);
+  assert.strictEqual(eligible, true);
+});
+
+/* M09 – logical AND between age and income, not OR */
+test('isEligible requires BOTH age ≥ 18 AND income ≥ 1000', () => {
+  const notEligible = isEligible(18, 500); // age ok, income too low
+  assert.strictEqual(notEligible, false);
+});
+```
+
+### How each test kills the corresponding mutant  
+
+| Mutant | Changed code | Test that detects the change | Expected vs mutated behaviour |
+|--------|--------------|------------------------------|------------------------------|
+| **M01** | `subtotal >= 100` → `subtotal > 100` | `discountedTotal(20,5)` (subtotal = 100) expects `90` | Mutant would return `100` (no discount) |
+| **M02** | `subtotal * 0.9` → `subtotal * 1.0` | Same test as M01 | Mutant would return `100` |
+| **M03** | `weightKg <= 1` → `< 1` | `shippingCost(1)` expects `4.99` | Mutant would fall to second tier → `7.99` |
+| **M04** | `weightKg <= 5` → `< 5` | `shippingCost(5)` expects `7.99` | Mutant would fall to default tier → `12.99` |
+| **M05** | `Math.min(100, score)` → `Math.min(99, score)` | `clampScore(150)` expects `100` | Mutant would return `99` |
+| **M06** | `Math.max(0, …)` → `Math.max(1, …)` | `clampScore(-7)` expects `0` | Mutant would return `1` |
+| **M07** | `age >= 18` → `age > 18` | `isEligible(18,2000)` expects `true` | Mutant would return `false` |
+| **M08** | `income >= 1000` → `income > 1000` | `isEligible(25,1000)` expects `true` | Mutant would return `false` |
+| **M09** | `&&` → `||` | `isEligible(18,500)` expects `false` | Mutant would return `true` |
+| **M10** | `quantity * price` → `quantity + price` | `discountedTotal(3,4)` expects `12` | Mutant would return `7` |
+
+Adding these exact, value‑based assertions to **only the test file** guarantees that every surviving mutant listed by the planner will be killed while leaving the original (weak) test untouched.
+[2026-12-19T14:04:19.052Z] [tirion_worker] started
+[2026-12-19T14:04:45.275Z] [tirion_worker] {"status":"completed","exitCode":0}
+[2026-12-19T14:04:45.278Z] [mutation_after] started
+[2026-12-19T14:04:48.142Z] [mutation_after] {"status":"completed","score":100}
+[2026-12-19T14:05:37.476Z] [verifier] **Evidence status:** No supporting evidence was found in the current knowledge base.
+
+**Missing artifacts needed to substantiate the claim:**
+
+| Required evidence | Typical location / file name | What it should demonstrate |
+|-------------------|------------------------------|-----------------------------|
+| Pre‑operation mutation‑testing score (0 %) | `target/pit-reports/*.html` or `build/pit-reports/*.html` (or a JSON report) | Shows score = 0 % (all mutants listed as “survived”) |
+| Post‑operation mutation‑testing score (100 %) | Same report after the test changes | Shows score = 100 % (no surviving mutants) |
+| List of killed mutants | Within the HTML/JSON report under “killed” entries | Contains IDs `["M01","M02","M03","M04","M05","M06","M07","M08","M09","M10"]` |
+| Confirmation of no surviving mutants | Same report section for “surviving” mutants | Empty list (`[]`) |
+| Timestamps / run identifiers | Report header, CI build logs, or console output | Distinguish the “before” run (0 %) from the “after” run (100 %) |
+
+**Next step:** Provide the actual mutation‑testing report files (HTML, JSON, console logs, or CI artifacts) that contain the above information. Once these artifacts are available, the precise log entries, timestamps, and mutant lists can be extracted to serve as the required evidence.
+[2026-12-19T14:05:37.476Z] [REFUSAL] Sonar gate not computed/passed
+[2026-12-19T14:05:37.477Z] [gate_evaluation] {"decision":"refuse","reasons":["Sonar gate status is \"not_computed\", must be \"passed\""]}
