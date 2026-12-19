@@ -43,7 +43,7 @@ False Green Hunter automates overnight mutation hunting and test suite repair. O
 ## Judges Start Here
 
 1. **Review Core Documentation & Config**: Inspect `PLAN.md`, `README.md`, `package.json`, and `sonar-mcp.json`.
-2. **Inspect Deterministic Implementation**: Check core engine modules in `src/` (`hunt.js`, `gate.js`, `ledger.js`, `receipt.js`, `sonar.js`, `sonar-mcp.js`, `team.js`, `tirion-worker.js`).
+2. **Inspect Deterministic Implementation**: Check core engine modules in `src/` (`hunt.js`, `gate.js`, `ledger.js`, `receipt.js`, `sonar.js`, `sonar-mcp.js`, `team.js`, `tirion-worker.js`, `overnight.js`).
 3. **Verify Test Suite & Sample Target**: Review `sample-app/pricing.js` alongside `sample-app/pricing.test.js` and system tests in `test/`. Run `npm test` to verify all local checks offline.
 4. **Inspect Proof Artifacts & Reports**: Review execution logs and morning reports in `runs/` (`proof-004-morning-report.md`, `proof-005-morning-report.md`, `proof-006-morning-report.md`) and proof images in `proof/selected/`.
 
@@ -178,6 +178,23 @@ If any criterion fails, the gate returns a refusal decision, blocking dry-run re
 
 ---
 
+## Overnight Supervisor
+
+src/overnight.js runs the unattended loop. Cycle 1 is a full hunt. Later cycles recheck mutants in the hunt worktree and read SonarQube gate and open issues, writing a timestamped heartbeat to runs/<run-id>-overnight.log and an atomic checkpoint after every cycle. Model calls happen only when new surviving mutants or new Sonar issues appear. Unchanged survivors and no survivors make no model call. Budget caps for the whole run come from config.json. Defaults are 6 hours with a 30 minute interval. Short proof runs use --duration-seconds, --interval-seconds and --max-cycles. --skip-hunt runs recheck cycles only and honestly refuses the receipt. The run ends with runs/<run-id>-overnight-morning-report.md and, on gate accept, exactly one dry-run receipt. Killing the process and rerunning the same --run-id resumes from checkpoint without redoing a finished hunt or finished cycles.
+
+Short proof, pull plug and resume:
+
+```bash
+FG_CRASH_AFTER=receipt-claim node src/overnight.js --run-id overnight-proof-006 --duration-seconds 900 --interval-seconds 10 --max-cycles 3
+node src/overnight.js --run-id overnight-proof-006 --duration-seconds 900 --interval-seconds 10 --max-cycles 3
+```
+
+Exact 6 hour command, with model and Sonar routes up first:
+
+```bash
+npm run overnight -- --run-id night-001
+```
+
 ## Crash Safety and Pull-the-Plug
 
 False Green Hunter implements crash recovery and idempotent execution in `src/hunt.js` and `src/receipt.js`.
@@ -283,11 +300,10 @@ The hunt engine performs initial mutation testing, coordinates Omega planning, l
 
 ## Honest Status
 
-- **Quality Gate**: Live SonarQube gate verified OK with 0 issues on latest check (`iamsuperfly_false-green-hunter`).
-- **Dry-Run Receipts**: System correctly generates dry-run receipts upon gate acceptance and blocks duplicates.
-- **Proof-006 Record**: Live Sonar status passed, but Tirion worker rate limit prevented test edits; score remained 0%, gate refused below 90% threshold as documented in `runs/proof-006-morning-report.md`.
-- **Pull Plug**: Final stranger execution proof pending.
-- **Pending Deliverables**: Final 6-hour unattended run, demo video, live GitHub PR creation, and feedback form submission.
+- **Overnight Proof**: overnight-proof-006 ran 3 cycles, hunt 0 to 100 percent, 10 of 10 mutants killed, survivors 0, Sonar passed with 0 open issues, recheck cycles made 0 supervisor model calls, total model calls 3, tokens spent 9107, crash after receipt claim exit 137, resume duplicates blocked 1, exactly 1 receipt. Report: runs/overnight-proof-006-overnight-morning-report.md. Groq daily limit was exhausted during proof, so Omega used the Gemini proxy on port 8792 by env override for that proof. Defaults remain Groq on port 8791.
+- **Pull Plug**: Overnight crash and resume proof done as above. Hunt pull plug proof also done in earlier proof runs.
+- **Pending Deliverables**: Final 6-hour unattended run not started yet, demo video, live GitHub PR creation, and feedback form submission.
+- **Tests**: 32 tests pass.
 
 ---
 

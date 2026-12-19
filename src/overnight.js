@@ -205,10 +205,12 @@ export function renderOvernightReport(state, config = {}) {
     md += `## Hunt Summary\n`;
     if (state.huntSummary) {
         const hs = state.huntSummary;
+        const killedList = (hs.killedIds || hs.killed || []);
+        const survivingList = (hs.survivingIds || hs.survived || []);
         md += `- Score Before: ${hs.scoreBefore ?? 'N/A'}\n`;
         md += `- Score After: ${hs.scoreAfter ?? hs.scorePercent ?? 'N/A'}\n`;
-        md += `- Killed IDs: ${(hs.killedIds || hs.killed || []).length}\n`;
-        md += `- Surviving IDs: ${(hs.survivingIds || hs.survived || []).length}\n`;
+        md += `- Killed IDs: ${killedList.length > 0 ? killedList.join(', ') : 'None'}\n`;
+        md += `- Surviving IDs: ${survivingList.length > 0 ? survivingList.join(', ') : 'None'}\n`;
         md += `- Gate Decision: ${hs.gateDecision || 'N/A'}\n`;
     } else if (state.skipHunt) {
         md += `Hunt skipped.\n`;
@@ -218,11 +220,14 @@ export function renderOvernightReport(state, config = {}) {
     md += `\n`;
 
     md += `## Usage & Caps\n`;
-    md += `- Model Calls: ${state.usage?.modelCalls || 0}\n`;
+    const maxCalls = config.overnightMaxModelCalls ?? config.maxModelCalls ?? 100;
+    const maxTokens = config.overnightMaxTokens ?? config.maxTokens ?? 50000;
+    const maxPRs = config.overnightMaxPullRequests ?? config.maxPullRequests ?? 1;
+    md += `- Model Calls: ${state.usage?.modelCalls || 0} / ${maxCalls}\n`;
     md += `- Input Tokens: ${state.usage?.inputTokens || 0}\n`;
     md += `- Output Tokens: ${state.usage?.outputTokens || 0}\n`;
-    md += `- Tokens Spent: ${state.usage?.tokensSpent || 0}\n`;
-    md += `- Pull Request Attempts: ${state.usage?.pullRequestAttempts || 0}\n`;
+    md += `- Tokens Spent: ${state.usage?.tokensSpent || 0} / ${maxTokens}\n`;
+    md += `- Pull Request Attempts: ${state.usage?.pullRequestAttempts || 0} / ${maxPRs}\n`;
     md += `- Duplicates Blocked: ${state.duplicatesBlocked || 0}\n`;
     md += `(Note: Token split breakdown not reported separately)\n\n`;
 
