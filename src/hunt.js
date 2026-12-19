@@ -108,10 +108,7 @@ async function main() {
     const worktreeTestHashBefore = hashFile(worktreeTestPath);
 
     // 3. Space Omega agent steps with a 20 second delay before hunter and verifier
-    console.log('Waiting 20 seconds before Omega agent steps to respect rate limits...');
-    ledger.log('omega_rate_limit_wait', 'started (20s delay)');
-    await sleep(20000);
-    ledger.log('omega_rate_limit_wait', 'completed');
+    /* Removed 20 second quota waits */
 
     modelCalls++;
     const usageTracker = { inputTokens: 0, outputTokens: 0 };
@@ -125,10 +122,7 @@ async function main() {
     ledger.log('planner', plannerRes.content);
 
     // Delay 20 seconds before hunter step
-    console.log('Waiting 20 seconds before hunter step to respect rate limits...');
-    ledger.log('hunter_rate_limit_wait', 'started (20s delay)');
-    await sleep(20000);
-    ledger.log('hunter_rate_limit_wait', 'completed');
+    /* Removed 20 second quota waits */
 
     modelCalls++;
     const hunterPrompt = `Planner output: ${plannerRes.content}. Surviving mutant IDs: ${JSON.stringify(survivingBefore.map(m => m.id))}. Mutant descriptions: ${JSON.stringify(survivingBefore.map(m => m.description))}. Pricing.js source code: ${pricingJsContent}. Weak test file contents: ${weakTestContent}. Propose exact strong test assertions that kill named surviving mutants in sample-app/pricing.test.js. Test files only, never source edits.`;
@@ -207,10 +201,7 @@ async function main() {
     const metricsAfter = countTestMetrics(worktreeTestPath);
 
     // Delay 20 seconds before verifier step
-    console.log('Waiting 20 seconds before verifier step to respect rate limits...');
-    ledger.log('verifier_rate_limit_wait', 'started (20s delay)');
-    await sleep(20000);
-    ledger.log('verifier_rate_limit_wait', 'completed');
+    /* Removed 20 second quota waits */
 
     // 8. Omega verifier step reporting before score, after score, killed and surviving IDs as evidence only
     modelCalls++;

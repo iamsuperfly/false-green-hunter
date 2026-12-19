@@ -3,8 +3,8 @@ import { gatewayModel } from '@future-agi/omega-core';
 
 export function buildTeam() {
   const model = gatewayModel({
-    baseUrl: process.env.OMEGA_MODEL_BASE_URL || 'http://127.0.0.1:8792/v1',
-    model: process.env.OMEGA_MODEL || 'gemini-3.5-flash-lite',
+    baseUrl: process.env.OMEGA_MODEL_BASE_URL || 'http://127.0.0.1:8791/v1',
+    model: process.env.OMEGA_MODEL || 'openai/gpt-oss-120b',
     apiKey: process.env.OMEGA_MODEL_API_KEY || 'dummy-local-proxy'
   });
 
@@ -54,3 +54,4 @@ export async function runTeamStep(app, agentId, input) {
     }
   };
 }
+

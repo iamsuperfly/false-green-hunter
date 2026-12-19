@@ -15,8 +15,7 @@ Coverage proves lines ran. It does not prove a test would fail if the result cha
 
 ## Omega Team & Hunt Command
 - **Omega Team (`src/team.js`):** Three agents (`planner`, `hunter`, `verifier`) built using `@future-agi/omega-sdk` and `@future-agi/omega-core`.
-- **Gateway Model Environment Variables:** `OMEGA_MODEL_BASE_URL` (default `http://127.0.0.1:8792/v1`), `OMEGA_MODEL` (default `gemini-3.5-flash-lite`), `OMEGA_MODEL_API_KEY` (default `dummy-local-proxy`).
-- **Groq Fallback Shape:** Same gateway shape with `OMEGA_MODEL_BASE_URL` `http://127.0.0.1:8791/v1` and `OMEGA_MODEL` `openai/gpt-oss-120b`.
+- **Gateway Model Environment Variables:** `OMEGA_MODEL_BASE_URL` (default `http://127.0.0.1:8791/v1`), `OMEGA_MODEL` (default `openai/gpt-oss-120b`), `OMEGA_MODEL_API_KEY` (default `dummy-local-proxy`).
 - **Hunt Command:** `node src/hunt.js --run-id proof-001` (or via `npm run hunt`).
 
 ## Honest Status
