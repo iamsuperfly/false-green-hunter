@@ -121,7 +121,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     const report = runMutations({ requireCleanTree: !allowDirty });
     console.log(JSON.stringify(report, null, 2));
   } catch (err) {
-    console.error(err);
+    console.error(JSON.stringify({ error: err.code || err.name || "Error" }));
     process.exit(1);
   }
 }

@@ -344,7 +344,7 @@ async function mainBody() {
       writeMorningReport(reportData, runsDir);
     } catch {}
 
-    console.error(JSON.stringify({ runId, error: err.code || err.name || 'Error', honestFailures }, null, 2));
+    console.error(JSON.stringify({ runId, error: err.code || err.name || 'Error', honestFailureCount: honestFailures.length }, null, 2));
     process.exitCode = 1;
   }
 }
