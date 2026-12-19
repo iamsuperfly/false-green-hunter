@@ -447,6 +447,6 @@ async function mainBody() {
 }
 
 main().catch(err => {
-  console.error('Fatal unhandled error:', err);
-  process.exit(1);
+  console.error(JSON.stringify({ error: err.code || err.name || 'Error' }, null, 2));
+  process.exitCode = 1;
 });

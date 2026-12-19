@@ -1,59 +1,316 @@
 # False Green Hunter
 
-## Judges Start Here
-1. Review `PLAN.md`, `README.md`, and `package.json`.
-2. Inspect deterministic core implementation in `src/`.
-3. Verify test coverage and mutation testing workflow in `sample-app/` and `test/`.
+Overnight agents hunt tests that pass while code is broken.
 
-## One rule
 SonarQube green does not prove tests catch real breaks, so overnight Omega agents mutate code, Tirion strengthens tests that let mutants survive, and no pull request opens until mutants die and SonarQube passes.
 
-## What this is
-A Night Shift build for WeMakeDevs, sponsored by Sonar and Future AGI. A small team of agents works overnight on one boring, real developer job: finding tests that pass while the code underneath is broken.
+**Overnight mutation testing** • **Tirion test repair** • **SonarQube gate control** • **Proof-backed reports**
 
-Coverage proves lines ran. It does not prove a test would fail if the result changed. False Green Hunter mutates the target code on purpose, runs the test suite against each mutant, and treats every surviving mutant as a false green: a test that looks healthy and catches nothing.
+[GitHub Repository](https://github.com/iamsuperfly/false-green-hunter) • [SonarQube Cloud Live Gate](https://sonarcloud.io/project/overview?id=iamsuperfly_false-green-hunter) • [Proof v1 Release Tag](https://github.com/iamsuperfly/false-green-hunter/releases/tag/proof-v1)
 
-## Live Sonar & MCP Integration
-- **Live Sonar Reading (`src/sonar.js`):** Fetches live quality gate status and open issues from SonarQube Cloud / API (`/api/qualitygates/project_status` and `/api/issues/search`), mapping statuses correctly.
-- **MCP Server (`src/sonar-mcp.js`):** Minimal stdio MCP JSON-RPC server providing tools `sonar_gate` and `sonar_issues`.
-- **MCP Config (`sonar-mcp.json`):** Configured with `required: true`, `SONAR_API_BASE` (`http://127.0.0.1:8793`), `SONAR_TOKEN` (dummy-local-proxy for local proxy / Muse vault route or stranger route `SONAR_TOKEN` env).
-- **Tirion MCP Launch Command:** `tirion --prompt --mcp-config @sonar-mcp.json`
+---
 
-## Omega Team & Hunt Command
-- **Omega Team (`src/team.js`):** Three agents (`planner`, `hunter`, `verifier`) built using `@future-agi/omega-sdk` and `@future-agi/omega-core`.
-- **Gateway Model Environment Variables:** `OMEGA_MODEL_BASE_URL` (default `http://127.0.0.1:8791/v1`), `OMEGA_MODEL` (default `openai/gpt-oss-120b`), `OMEGA_MODEL_API_KEY` (default `dummy-local-proxy`).
-- **Hunt Command:** `node src/hunt.js --run-id proof-001` (or via `npm run hunt`).
+## Table of Contents
 
-## Pull-the-Plug Resume & Dry-Run Receipt
-- **Checkpoint & Resume (`src/hunt.js`):** Saves `runs/<runId>-summary-checkpoint.json` before receipt step. Rerun with same run-id skips mutation/team/Tirion and resumes at receipt/report step, logging `resumed_from_checkpoint`.
-- **Pull-the-Plug Rerun Steps:**
-  1. Run hunt with crash flag: `FG_CRASH_AFTER=receipt-claim node src/hunt.js --run-id plug-test-01` (exits 137 immediately after ledger claim and receipt write).
-  2. Restart same run-id: `node src/hunt.js --run-id plug-test-01` (completes report, exactly one receipt file, duplicate blocked).
-- **Dry-Run Receipt (`src/receipt.js`):** On gate accept, claims ledger action and writes `runs/<runId>-pr-receipt.json` exactly once with `{runId, dryRun: true, gateDecision, scoreAfter, sonar, idempotencyKey, timestamp}`. Duplicate claims are blocked and counted.
+- [60-Second Pitch](#60-second-pitch)
+- [Judges Start Here](#judges-start-here)
+- [Receipt Numbers](#receipt-numbers)
+- [Screenshots & Proof Captions](#screenshots--proof-captions)
+- [How It Works](#how-it-works)
+- [How Tirion Is Used](#how-tirion-is-used)
+- [How Omega Is Used](#how-omega-is-used)
+- [How SonarQube Is Used](#how-sonarqube-is-used)
+- [The Gate](#the-gate)
+- [Crash Safety and Pull-the-Plug](#crash-safety-and-pull-the-plug)
+- [Tech Stack](#tech-stack)
+- [Quick Start for a Stranger](#quick-start-for-a-stranger)
+- [Environment Variables](#environment-variables)
+- [Hackathon Alignment](#hackathon-alignment)
+- [Honest Status](#honest-status)
+- [Tools Used](#tools-used)
+- [Licence](#licence)
+
+---
+
+## 60-Second Pitch
+
+A standard green SonarQube check or high coverage metric does not guarantee tests actually verify application logic. High coverage often conceals assertions that never fail when underlying calculations break.
+
+False Green Hunter automates overnight mutation hunting and test suite repair. Omega agents inspect and mutate targeted code, Tirion generates strengthened assertions in an isolated worktree for surviving mutants, and an automated Quality Gate enforces strict combined criteria: mutation score at 90 percent or higher, zero source code edits by agents outside test files, and an active SonarQube Cloud gate pass. No pull request or dry-run receipt is created until every requirement is met.
+
+---
+
+## Judges Start Here
+
+1. **Review Core Documentation & Config**: Inspect `PLAN.md`, `README.md`, `package.json`, and `sonar-mcp.json`.
+2. **Inspect Deterministic Implementation**: Check core engine modules in `src/` (`hunt.js`, `gate.js`, `ledger.js`, `receipt.js`, `sonar.js`, `sonar-mcp.js`, `team.js`, `tirion-worker.js`).
+3. **Verify Test Suite & Sample Target**: Review `sample-app/pricing.js` alongside `sample-app/pricing.test.js` and system tests in `test/`. Run `npm test` to verify all local checks offline.
+4. **Inspect Proof Artifacts & Reports**: Review execution logs and morning reports in `runs/` (`proof-004-morning-report.md`, `proof-005-morning-report.md`, `proof-006-morning-report.md`) and proof images in `proof/selected/`.
+
+---
+
+## Receipt Numbers
+
+| Metric / Proof Run | Run proof-004 | Run proof-005 | Run proof-006 |
+| :--- | :--- | :--- | :--- |
+| **Mutation Score Before** | 0% | 0% | 0% |
+| **Mutation Score After** | 100% | 100% | 0% |
+| **Mutants Killed** | 10 (M01 to M10) | 10 (M01 to M10) | 0 |
+| **Surviving Mutants** | 0 | 0 | 10 |
+| **Actions Attempted** | 13 | 13 | 16 |
+| **Actions Refused** | 1 | 1 | 0 |
+| **Duplicates Blocked** | 1 | 1 | 0 |
+| **Tokens Spent** | 5,429 | 7,406 | 5,903 |
+| **Sonar Status** | not_computed | not_computed | passed |
+| **Gate Decision** | refused | refused | refused |
+| **Artifact Link** | [runs/proof-004-morning-report.md](runs/proof-004-morning-report.md) | [runs/proof-005-morning-report.md](runs/proof-005-morning-report.md) | [runs/proof-006-morning-report.md](runs/proof-006-morning-report.md) |
+
+---
+
+## Screenshots & Proof Captions
+
+![01 Tirion Plan](proof/selected/01-tirion-plan.png)  
+*Tirion plan first*
+
+![02 Core Tests Baseline](proof/selected/02-core-tests.png)  
+*Core tests at that stage*
+
+![03 Weak Tests Mutants Survive](proof/selected/03-mutants-survived.png)  
+*Weak tests let mutants survive*
+
+![04 Hunt 0 to 100 Gate Refused](proof/selected/04-hunt-0-to-100.png)  
+*Hunt 0 to 100 gate refused Sonar not computed*
+
+![05 Morning Report Honest Refusal](proof/selected/05-morning-report.png)  
+*Morning report honest refusal*
+
+![06 Sonar Live Gate OK](proof/selected/06-sonar-gate-ok.png)  
+*Sonar live gate OK all conditions 0 issues at that check*
+
+![07 Tests and Incremental Commits](proof/selected/07-tests-and-commits.png)  
+*Tests and incremental commits after Sonar fix*
+
+![08 Pull-Plug Crash Command](proof/selected/08-pull-plug-crash-command.png)  
+*Pull-plug crash command start final stranger proof pending*
+
+---
+
+## How It Works
+
+```
+                     ┌────────────────────────┐
+                     │   Target Codebase      │
+                     │ sample-app/pricing.js  │
+                     └───────────┬────────────┘
+                                 │
+                                 ▼
+                     ┌────────────────────────┐
+                     │  Mutation Engine (M01-M10)
+                     │  runMutations()        │
+                     └───────────┬────────────┘
+                                 │
+                    Surviving Mutants Detected
+                                 │
+                                 ▼
+┌───────────────────────────────────────────────────────────────────┐
+│                    Omega Team Agents (src/team.js)               │
+│  Planner (groq/gpt-oss-120b) ──► Hunter ──► Verifier (Evidence)  │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+                                ▼
+┌───────────────────────────────────────────────────────────────────┐
+│              Tirion Test Repair Worker (src/tirion-worker.js)     │
+│  Isolated Worktree ──► Gemini 3.5 Flash-Lite ──► Edit Test Files  │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+                                ▼
+┌───────────────────────────────────────────────────────────────────┐
+│                 Quality Gate Evaluation (src/gate.js)              │
+│  • Mutation Score ≥ 90%   • Zero Source Code Edits                │
+│  • SonarQube Cloud Live Gate OK (`src/sonar.js`, MCP)             │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+                  ┌─────────────┴─────────────┐
+                  │                           │
+            Gate Accepted               Gate Refused
+                  │                           │
+                  ▼                           ▼
+      ┌───────────────────────┐   ┌───────────────────────┐
+      │ Dry-Run Receipt Claim │   │ Record Refusal Log    │
+      │ Single Idempotent PR  │   │ Morning Report Writes │
+      └───────────────────────┘   └───────────────────────┘
+```
+
+---
+
+## How Tirion Is Used
+
+Tirion serves as the automated test repair worker in `src/tirion-worker.js`. 
+
+- **Isolated Execution**: Tirion operates inside an isolated Git worktree (`runs/<runId>-worktree`) to keep original repository tracking clean.
+- **Strict Scope Limit**: Tirion is authorized to read and modify only test files (`sample-app/pricing.test.js`). If Tirion modifies target source code (`sample-app/pricing.js`), the gate immediately flags a violation and refuses the run.
+- **Model Configuration**: Defaults to configured Tirion model settings (Gemini 3.5 Flash-Lite).
+- **Prompt Driven**: Receives structured prompt parameters containing surviving mutant IDs and descriptions, crafting precise unit tests that kill surviving mutants.
+
+---
+
+## How Omega Is Used
+
+Omega powers the multi-agent planning and mutation verification team in `src/team.js` using `@future-agi/omega-sdk` and `@future-agi/omega-core`.
+
+- **Planner Agent**: Analyzes code layout, mutant survival profiles, and existing assertions to organize test repair goals.
+- **Hunter Agent**: Isolates specific boundary gaps and zero-assertion tests in targeted modules.
+- **Verifier Agent**: Operates on evidence only, cross-checking test execution output against mutant definitions without overriding gate authority.
+- **Gateway Model Environment**: Configured via Groq gateway using model `openai/gpt-oss-120b`.
+
+---
+
+## How SonarQube Is Used
+
+SonarQube integration validates quality gate status dynamically through both direct HTTP calls and Model Context Protocol (MCP) server endpoints.
+
+- **Live Sonar Reading (`src/sonar.js`)**: Direct HTTP integration with SonarQube Cloud (`/api/qualitygates/project_status` and `/api/issues/search`) mapping API responses into normalized status records (`passed`, `failed`, `not_computed`).
+- **MCP Server (`src/sonar-mcp.js`)**: A minimal stdio MCP JSON-RPC server presenting `sonar_gate` and `sonar_issues` tools.
+- **MCP Config (`sonar-mcp.json`)**: Configured with `required: true`, referencing base URL and authentication tokens.
+
+---
+
+## The Gate
+
+The automated Quality Gate (`src/gate.js`) acts as the final decision authority. It evaluates three strict criteria:
+
+1. **Mutation Score Threshold**: Mutation score after Tirion repairs must reach or exceed 90 percent.
+2. **Zero Source Edits**: Target source code (`sample-app/pricing.js`) SHA-256 hash before and after the run must match exactly.
+3. **SonarQube Quality Gate Status**: Live SonarQube gate check must evaluate to `passed`.
+
+If any criterion fails, the gate returns a refusal decision, blocking dry-run receipt claim and pull request creation.
+
+---
+
+## Crash Safety and Pull-the-Plug
+
+False Green Hunter implements crash recovery and idempotent execution in `src/hunt.js` and `src/receipt.js`.
+
+- **Summary Checkpoint**: Before attempting receipt claims, state data is stored in `runs/<runId>-summary-checkpoint.json`.
+- **Resume Execution**: Re-running `node src/hunt.js --run-id <runId>` detects the checkpoint, skips mutation and agent steps, logs `resumed_from_checkpoint`, and resumes directly at the receipt and report step.
+- **Idempotent Claiming**: The receipt system (`src/receipt.js`) enforces single-claim ledger constraints. Duplicate attempts for the same run ID are blocked and recorded in morning report metrics.
+- **Simulated Plug-Pull**: Running with `FG_CRASH_AFTER=receipt-claim` immediately terminates the process (exit code 137) post-claim. Re-running the command verifies clean recovery without duplicate PR generation.
+  - Command 1: `FG_CRASH_AFTER=receipt-claim node src/hunt.js --run-id plug-test-01`
+  - Command 2: `node src/hunt.js --run-id plug-test-01`
+  - Result: Expected exactly one dry-run receipt duplicate blocked report completed, final stranger proof pending.
+
+---
+
+## Tech Stack
+
+| Component | Technology / Library | Purpose |
+| :--- | :--- | :--- |
+| **Runtime** | Node.js (v22.18+) | Core execution environment |
+| **Agent Orchestration** | `@future-agi/omega-sdk`, `@future-agi/omega-core`, `@future-agi/omega-memory` | Multi-agent Omega team (Planner, Hunter, Verifier) |
+| **Test Worker** | Tirion CLI / Gemini 3.5 Flash-Lite | Isolated test assertion generator and worktree modifier |
+| **Omega Model** | Groq gateway (`openai/gpt-oss-120b`) | LLM engine for Omega team planning |
+| **Code Quality** | SonarQube Cloud / MCP Server | Static code analysis and live Quality Gate verification |
+| **Protocol** | Model Context Protocol (MCP) | Stdio JSON-RPC interface for Sonar integration (`sonar-mcp.js`) |
+| **Test Engine** | Built-in Node.js Test Runner (`node:test`) | Executing sample application and system unit tests |
+
+---
+
+## Quick Start for a Stranger
+
+### 1. Prerequisites & Installation
+
+Clone the repository and install dependencies using Node 22.18+:
+
+```bash
+git clone https://github.com/iamsuperfly/false-green-hunter.git
+cd false-green-hunter
+npm install
+```
+
+### 2. Run Local Baseline Tests & Mutations (No Keys Required)
+
+Verify tests and local mutation runner on a clean tree without external API dependencies:
+
+```bash
+npm test
+npm run mutate
+```
+
+### 3. Configure Environment Variables
+
+Export the required environment variables in your shell:
+
+```bash
+export SONAR_API_BASE=https://sonarcloud.io
+export SONAR_TOKEN=your_sonarcloud_token
+export SONAR_PROJECT_KEY=your_sonar_project_key
+export OMEGA_MODEL_BASE_URL=https://api.groq.com/openai/v1
+export OMEGA_MODEL=openai/gpt-oss-120b
+export OMEGA_MODEL_API_KEY=$GROQ_API_KEY
+export GEMINI_API_KEY=your_gemini_api_key
+export TIRION_BIN=tirion
+```
+
+### 4. Execute Full Hunt
+
+Run the complete pipeline under a unique run identifier:
+
+```bash
+node src/hunt.js --run-id judge-001
+```
+
+The hunt engine performs initial mutation testing, coordinates Omega planning, launches the Tirion worker in an isolated worktree, checks SonarQube gate status, logs to `runs/judge-001.log`, records checkpoint ledger, writes `runs/judge-001-morning-report.md`, and generates a dry-run PR receipt on gate acceptance.
+
+---
+
+## Environment Variables
+
+| Variable | Description | Default / Example |
+| :--- | :--- | :--- |
+| `SONAR_API_BASE` | Base URL for SonarQube API or proxy | `https://sonarcloud.io` (Local default: `http://127.0.0.1:8793`) |
+| `SONAR_TOKEN` | Authentication token for SonarQube Cloud | Stranger token or local loopback proxy dummy |
+| `SONAR_PROJECT_KEY` | SonarQube project key identifier | `iamsuperfly_false-green-hunter` |
+| `OMEGA_MODEL_BASE_URL` | Open-AI compatible gateway endpoint for Omega | `https://api.groq.com/openai/v1` (Local default: `http://127.0.0.1:8791/v1`) |
+| `OMEGA_MODEL` | Model specification for Omega agents | `openai/gpt-oss-120b` |
+| `OMEGA_MODEL_API_KEY` | API key for Omega LLM gateway | Groq API key or dummy proxy key |
+| `GEMINI_API_KEY` | API key for Gemini / Tirion test repair worker | `your_gemini_api_key` |
+| `TIRION_BIN` | Path to Tirion executable CLI binary | `tirion` |
+| `FG_CRASH_AFTER` | Debug crash injection point for pull-plug testing | `receipt-claim` |
+
+---
+
+## Hackathon Alignment
+
+| Challenge Dimension | Solution Implementation | Evidence Artifact |
+| :--- | :--- | :--- |
+| **Night Shift WeMakeDevs** | Autonomous overnight hunt and repair workflow for false green tests | `src/hunt.js`, `runs/*-morning-report.md` |
+| **Sonar Sponsorship** | Live SonarQube Cloud gate checking and stdio MCP server integration | `src/sonar.js`, `src/sonar-mcp.js`, `sonar-mcp.json` |
+| **Future AGI Sponsorship** | Multi-agent Omega team orchestrating planning, hunting, and verification | `src/team.js`, `@future-agi/omega-sdk` |
+| **Crash Safety & Idempotency**| Single-claim PR receipts, summary checkpoints, resume capability | `src/receipt.js`, `src/ledger.js` |
+
+---
 
 ## Honest Status
-Gate green live when Sonar returns OK, dry-run receipt generated, no real GitHub PR yet, 6h unattended run not done yet.
 
-## Target codebase LedgerLite sample-app/pricing.js deliberately weak tests sample-app/pricing.test.js
-The mutation target is a sample app inside this repository, built for this project, with deliberately weak tests that pass on broken code (`sample-app/pricing.js` and `sample-app/pricing.test.js`). No employer code, data or secrets.
+- **Quality Gate**: Live SonarQube gate verified OK with 0 issues on latest check (`iamsuperfly_false-green-hunter`).
+- **Dry-Run Receipts**: System correctly generates dry-run receipts upon gate acceptance and blocks duplicates.
+- **Proof-006 Record**: Live Sonar status passed, but Tirion worker rate limit prevented test edits; score remained 0%, gate refused below 90% threshold as documented in `runs/proof-006-morning-report.md`.
+- **Pull Plug**: Final stranger execution proof pending.
+- **Pending Deliverables**: Final 6-hour unattended run, demo video, live GitHub PR creation, and feedback form submission.
 
-## Receipt morning report
-Every run ends in a morning report a judge can check: mutation score before and after on the same commit range, surviving mutant IDs killed, test runtime, SonarQube gate link, dry-run receipt, and honest counts of actions attempted, refused and duplicates blocked, plus tokens spent.
+---
 
-## Setup
-Node.js 22.18 or newer, npm install, cp .env.example .env, key names only GEMINI_API_KEY GROQ_API_KEY SONAR_TOKEN, never commit keys.
+## Tools Used
 
-## Run commands
-`npm test`, `npm run mutate`, `npm run hunt`.
+- **Tirion Main**: Authors code, documentation, and handles test suite repair execution.
+- **Omega**: Multi-agent framework managing task planning and mutant verification.
+- **SonarQube Cloud / MCP**: Source quality gate inspection and standard tool serving.
+- **Gemini 3.5 Flash-Lite**: LLM model powering Tirion worker test generation.
+- **Groq gpt-oss-120b**: Open gateway LLM model powering Omega agents.
+- **Muse Supervision**: Enforces prompts, reviews tests, refuses weak outputs, and records proof without authoring implementation code.
 
-## Run logs and proof
-`runs/`, `proof/`
-
-## Tools used
-- Tirion main
-- Omega
-- SonarQube Cloud
-- Muse supervision
+---
 
 ## Licence
-MIT
+
+MIT License. See [LICENSE](LICENSE) for full details.
