@@ -5,9 +5,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "node --test sample-app/pricing.test.js test/core.test.js test/team.test.js test/sonar.test.js",
+    "test": "node --test sample-app/pricing.test.js test/core.test.js test/team.test.js test/sonar.test.js test/overnight.test.js",
     "mutate": "node src/mutation-runner.js",
-    "hunt": "node src/hunt.js"
+    "hunt": "node src/hunt.js",
+    "overnight": "node src/overnight.js"
   },
   "keywords": [],
   "author": "Superfly",
