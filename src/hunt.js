@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { createLedger, actionKey } from './ledger.js';
 import { checkBudget } from './budget.js';
 import { runMutations } from './mutation-runner.js';
@@ -14,6 +15,16 @@ function countTestMetrics(testFilePath) {
   const testCount = (content.match(/\btest\s*\(/g) || []).length;
   const assertionCount = (content.match(/\bassert\.\w+\s*\(|\bassert\s*\(/g) || []).length;
   return { testCount, assertionCount };
+}
+
+function hashFile(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  const content = fs.readFileSync(filePath);
+  return crypto.createHash('sha256').update(content).digest('hex');
+}
+
+async function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function main() {
@@ -36,13 +47,17 @@ async function main() {
 
   const configContent = fs.readFileSync('config.json', 'utf8');
   const config = JSON.parse(configContent);
-  const worktreeDir = path.join(runsDir, `${runId}-worktree`);
+  const worktreeDir = path.resolve(runsDir, `${runId}-worktree`);
   const logPath = path.join(runsDir, `${runId}.log`);
   const reportPath = path.join(runsDir, `${runId}-morning-report.md`);
 
   let tokensSpent = 0;
   let modelCalls = 0;
   const honestFailures = [];
+
+  let actionsAttempted = 0;
+  let actionsRefused = 0;
+  let duplicatesBlocked = 0;
 
   try {
     // 1. Budget check before model calls
@@ -63,7 +78,41 @@ async function main() {
     const survivingBefore = mutantResultBefore.results.filter(r => r.status === 'survived');
     const survivingIds = survivingBefore.map(r => r.id);
 
-    // 3. Omega planner step
+    // Hash main sample-app/pricing.test.js before work
+    const mainTestPath = path.resolve('sample-app/pricing.test.js');
+    const mainTestHashBefore = hashFile(mainTestPath);
+    const pricingJsContent = fs.readFileSync(path.resolve('sample-app/pricing.js'), 'utf8');
+    const weakTestContent = fs.readFileSync(mainTestPath, 'utf8');
+
+    // 4. Setup worktree with git init and local git config
+    ledger.log('setup_worktree', 'started');
+    if (fs.existsSync(worktreeDir)) {
+      fs.rmSync(worktreeDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(worktreeDir, { recursive: true });
+    
+    fs.cpSync('sample-app', path.join(worktreeDir, 'sample-app'), { recursive: true });
+    fs.cpSync('src', path.join(worktreeDir, 'src'), { recursive: true });
+    fs.copyFileSync('config.json', path.join(worktreeDir, 'config.json'));
+    fs.copyFileSync('package.json', path.join(worktreeDir, 'package.json'));
+
+    const { execSync } = await import('child_process');
+    execSync('git init', { cwd: worktreeDir, stdio: 'ignore' });
+    execSync('git config user.name "Tirion Worker"', { cwd: worktreeDir, stdio: 'ignore' });
+    execSync('git config user.email "worker@tirion.local"', { cwd: worktreeDir, stdio: 'ignore' });
+    execSync('git add .', { cwd: worktreeDir, stdio: 'ignore' });
+    execSync('git commit -m "Baseline worktree commit"', { cwd: worktreeDir, stdio: 'ignore' });
+    ledger.log('setup_worktree', 'completed');
+
+    const worktreeTestPath = path.join(worktreeDir, 'sample-app', 'pricing.test.js');
+    const worktreeTestHashBefore = hashFile(worktreeTestPath);
+
+    // 3. Space Omega agent steps with a 20 second delay before hunter and verifier
+    console.log('Waiting 20 seconds before Omega agent steps to respect rate limits...');
+    ledger.log('omega_rate_limit_wait', 'started (20s delay)');
+    await sleep(20000);
+    ledger.log('omega_rate_limit_wait', 'completed');
+
     modelCalls++;
     const usageTracker = { inputTokens: 0, outputTokens: 0 };
     const { app, agents } = buildTeam();
@@ -75,34 +124,25 @@ async function main() {
     usageTracker.outputTokens += plannerRes.usage?.outputTokens || 0;
     ledger.log('planner', plannerRes.content);
 
-    // 4. Omega hunter step
+    // Delay 20 seconds before hunter step
+    console.log('Waiting 20 seconds before hunter step to respect rate limits...');
+    ledger.log('hunter_rate_limit_wait', 'started (20s delay)');
+    await sleep(20000);
+    ledger.log('hunter_rate_limit_wait', 'completed');
+
     modelCalls++;
-    const hunterPrompt = `Planner output: ${plannerRes.content}. Propose exact strong test assertions that kill named surviving mutants in sample-app/pricing.test.js. Test files only, never source edits.`;
+    const hunterPrompt = `Planner output: ${plannerRes.content}. Surviving mutant IDs: ${JSON.stringify(survivingBefore.map(m => m.id))}. Mutant descriptions: ${JSON.stringify(survivingBefore.map(m => m.description))}. Pricing.js source code: ${pricingJsContent}. Weak test file contents: ${weakTestContent}. Propose exact strong test assertions that kill named surviving mutants in sample-app/pricing.test.js. Test files only, never source edits.`;
     const hunterRes = await runTeamStep(app, 'hunter', hunterPrompt);
     tokensSpent += (hunterRes.usage?.totalTokens || 0);
     usageTracker.inputTokens += hunterRes.usage?.inputTokens || 0;
     usageTracker.outputTokens += hunterRes.usage?.outputTokens || 0;
     ledger.log('hunter', hunterRes.content);
 
-    // 5. Copy sample-app, src, config.json, package.json into runs/<runId>-worktree
-    ledger.log('setup_worktree', 'started');
-    if (fs.existsSync(worktreeDir)) {
-      fs.rmSync(worktreeDir, { recursive: true, force: true });
-    }
-    fs.mkdirSync(worktreeDir, { recursive: true });
-    
-    fs.cpSync('sample-app', path.join(worktreeDir, 'sample-app'), { recursive: true });
-    fs.cpSync('src', path.join(worktreeDir, 'src'), { recursive: true });
-    fs.copyFileSync('config.json', path.join(worktreeDir, 'config.json'));
-    fs.copyFileSync('package.json', path.join(worktreeDir, 'package.json'));
-    ledger.log('setup_worktree', 'completed');
-
-    const worktreeTestPath = path.join(worktreeDir, 'sample-app', 'pricing.test.js');
     const metricsBefore = countTestMetrics(worktreeTestPath);
 
-    // 6. Tirion worker runs in worktree
+    // 6. Tirion worker runs in worktree (absolute path in prompt, edit only worktree test file)
     ledger.log('tirion_worker', 'started');
-    const tirionPromptText = `Strengthen only sample-app/pricing.test.js. Keep weak tests. Add exact assertions, run node --test sample-app/pricing.test.js, fix failures, reply TESTS STRENGTHENED. Surviving mutants: ${JSON.stringify(survivingBefore)}. Hunter proposal: ${hunterRes.content}.`;
+    const tirionPromptText = `Absolute worktree path: ${worktreeDir}. Strengthen only ${worktreeDir}/sample-app/pricing.test.js. Never touch main tree path. Keep weak tests. Add exact assertions, run node --test ${worktreeDir}/sample-app/pricing.test.js, fix failures, reply TESTS STRENGTHENED. Surviving mutants: ${JSON.stringify(survivingBefore)}. Hunter proposal: ${hunterRes.content}.`;
     const tirionLogPath = path.join(runsDir, `${runId}-tirion.log`);
     
     let tirionExit = 0;
@@ -120,13 +160,29 @@ async function main() {
     }
     ledger.log('tirion_worker', JSON.stringify({ status: 'completed', exitCode: tirionExit }));
 
+    // Check main tree test file hash and worktree test file hash
+    const mainTestHashAfter = hashFile(mainTestPath);
+    const worktreeTestHashAfter = hashFile(worktreeTestPath);
+
+    if (mainTestHashBefore !== mainTestHashAfter) {
+      // Main file changed! Restore main file bytes, record honest failure, exit non-zero after report.
+      fs.writeFileSync(mainTestPath, weakTestContent, 'utf8');
+      honestFailures.push('Main tree sample-app/pricing.test.js was modified by worker; restored main file bytes.');
+      ledger.log('main_tree_violation', 'Main sample-app/pricing.test.js was changed by worker and restored');
+    }
+
+    if (worktreeTestHashBefore === worktreeTestHashAfter) {
+      honestFailures.push('Worker made no change to worktree test file.');
+      ledger.log('worker_no_change', 'Worker made no change to worktree test file');
+    }
+
     // 7. Mutation run after, inside worktree with --allow-dirty
     ledger.log('mutation_after', 'started');
     const mutationAfterStart = Date.now();
     let mutantResultAfter = { scorePercent: scoreBefore, killed: [], survived: survivingIds, results: mutantResultBefore.results };
     let testExitCode = 1;
     try {
-      const { execSync, spawnSync } = await import('child_process');
+      const { spawnSync } = await import('child_process');
       const mutateOut = execSync('node src/mutation-runner.js --allow-dirty', { cwd: worktreeDir, encoding: 'utf8' });
       const parsed = JSON.parse(mutateOut.trim());
       mutantResultAfter = parsed;
@@ -149,6 +205,12 @@ async function main() {
     const survivingAfterIds = mutantResultAfter.results.filter(r => r.status === 'survived').map(r => r.id);
 
     const metricsAfter = countTestMetrics(worktreeTestPath);
+
+    // Delay 20 seconds before verifier step
+    console.log('Waiting 20 seconds before verifier step to respect rate limits...');
+    ledger.log('verifier_rate_limit_wait', 'started (20s delay)');
+    await sleep(20000);
+    ledger.log('verifier_rate_limit_wait', 'completed');
 
     // 8. Omega verifier step reporting before score, after score, killed and surviving IDs as evidence only
     modelCalls++;
@@ -188,19 +250,12 @@ async function main() {
     // 10. Idempotency proof: claim pull request action key twice through ledger
     const prActionKey = actionKey(['pull_request', runId]);
     const claim1 = ledger.claimAction(prActionKey, 'Create pull request for ' + runId);
-    if (!claim1.claimed) {
-      // counted by ledger
-    }
-
     const claim2 = ledger.claimAction(prActionKey, 'Create pull request for ' + runId);
-    if (!claim2.claimed && claim2.duplicateBlocked) {
-      // counted by ledger
-    }
 
     const counts = ledger.counts();
-    const actionsAttempted = counts.attempted;
-    const actionsRefused = counts.refused;
-    const duplicatesBlocked = counts.duplicatesBlocked;
+    actionsAttempted = counts.attempted;
+    actionsRefused = counts.refused;
+    duplicatesBlocked = counts.duplicatesBlocked;
 
     // 11. Morning report written
     const reportData = {
@@ -239,9 +294,11 @@ async function main() {
 
     console.log(JSON.stringify(summary, null, 2));
 
+    if (mainTestHashBefore !== mainTestHashAfter || worktreeTestHashBefore === worktreeTestHashAfter) {
+      process.exit(1);
+    }
+
     if (gateResult.decision !== 'accept') {
-      // If gate refused because Sonar gate not_computed is correct proof behaviour: print JSON summary and exit 0.
-      // Exit non-zero only on step failure, model failure, Tirion worker failure, or mutation error.
       if (gateResult.reasons.some(r => r.includes('Sonar'))) {
         process.exit(0);
       }
@@ -262,10 +319,10 @@ async function main() {
         sonarGateStatus: 'not_computed',
         gateDecision: 'refuse',
         gateReasons: [err.message],
-        actionsAttempted,
-        actionsRefused,
-        duplicatesBlocked,
-        tokensSpent,
+        actionsAttempted: 0,
+        actionsRefused: 0,
+        duplicatesBlocked: 0,
+        tokensSpent: 0,
         honestFailures
       };
       writeMorningReport(reportData, runsDir);
