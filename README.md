@@ -13,10 +13,14 @@ A Night Shift build for WeMakeDevs, sponsored by Sonar and Future AGI. A small t
 
 Coverage proves lines ran. It does not prove a test would fail if the result changed. False Green Hunter mutates the target code on purpose, runs the test suite against each mutant, and treats every surviving mutant as a false green: a test that looks healthy and catches nothing.
 
-## How the pieces fit
-- Tirion main coding tool
-- Omega planner hunter verifier
-- SonarQube Cloud gate Sonar way untouched, deterministic gate decides
+## Omega Team & Hunt Command
+- **Omega Team (`src/team.js`):** Three agents (`planner`, `hunter`, `verifier`) built using `@future-agi/omega-sdk` and `@future-agi/omega-core`.
+- **Gateway Model Environment Variables:** `OMEGA_MODEL_BASE_URL` (default `http://127.0.0.1:8792/v1`), `OMEGA_MODEL` (default `gemini-3.5-flash-lite`), `OMEGA_MODEL_API_KEY` (default `dummy-local-proxy`).
+- **Groq Fallback Shape:** Same gateway shape with `OMEGA_MODEL_BASE_URL` `http://127.0.0.1:8791/v1` and `OMEGA_MODEL` `openai/gpt-oss-120b`.
+- **Hunt Command:** `node src/hunt.js --run-id proof-001` (or via `npm run hunt`).
+
+## Honest Status
+Short proof only. 6 hour unattended run, Sonar token, pull request creation and demo not done yet. Sonar gate not computed in short proof, so pull request refused correctly by design.
 
 ## Target codebase LedgerLite sample-app/pricing.js deliberately weak tests sample-app/pricing.test.js
 The mutation target is a sample app inside this repository, built for this project, with deliberately weak tests that pass on broken code (`sample-app/pricing.js` and `sample-app/pricing.test.js`). No employer code, data or secrets.

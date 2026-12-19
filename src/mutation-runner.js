@@ -122,7 +122,8 @@ export function runMutations(options = {}) {
 // CLI main if run directly
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   try {
-    const report = runMutations({ requireCleanTree: true });
+    const allowDirty = process.argv.includes('--allow-dirty');
+    const report = runMutations({ requireCleanTree: !allowDirty });
     console.log(JSON.stringify(report, null, 2));
   } catch (err) {
     console.error(err);

@@ -5,8 +5,9 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "node --test sample-app/pricing.test.js test/core.test.js",
-    "mutate": "node src/mutation-runner.js"
+    "test": "node --test sample-app/pricing.test.js test/core.test.js test/team.test.js",
+    "mutate": "node src/mutation-runner.js",
+    "hunt": "node src/hunt.js"
   },
   "keywords": [],
   "author": "Superfly",
