@@ -6,7 +6,7 @@ SonarQube green does not prove tests catch real breaks, so overnight Omega agent
 
 **Overnight mutation testing** • **Tirion test repair** • **SonarQube gate control** • **Proof-backed reports**
 
-[GitHub Repository](https://github.com/iamsuperfly/false-green-hunter) • [SonarQube Cloud Live Gate](https://sonarcloud.io/project/overview?id=iamsuperfly_false-green-hunter) • [Proof v1 Release Tag](https://github.com/iamsuperfly/false-green-hunter/releases/tag/proof-v1)
+[GitHub Repository](https://github.com/iamsuperfly/false-green-hunter) • [SonarQube Cloud Live Gate](https://sonarcloud.io/project/overview?id=iamsuperfly_false-green-hunter) • [Proof v1 Release Tag](https://github.com/iamsuperfly/false-green-hunter/releases/tag/proof-v1) • [Demo Video](https://youtu.be/1i_-daGA2gE) • [Feedback](FEEDBACK.md) • [Morning Report](runs/night-001-overnight-morning-report.md) • [Live PR #1](https://github.com/iamsuperfly/false-green-hunter/pull/1)
 
 ---
 
@@ -303,7 +303,7 @@ The hunt engine performs initial mutation testing, coordinates Omega planning, l
 - **Night-001**: Final 6 hour unattended run complete, started 2026-12-19T18:41:30Z, completed 2026-12-20T00:41:30Z, 12 of 12 cycles, mutation 0 to 100 percent, M01 to M10 killed, survivors 0 every cycle, SonarQube gate passed with 0 open issues, gate accept, refusals 0, honest failures 0, duplicates blocked 0, model calls 3, tokens spent 13173. Evidence: runs/night-001-overnight.log, runs/night-001-overnight-morning-report.md, runs/night-001-pr-receipt.json, runs/night-001-overnight-checkpoint.json. Live PR opened, not merged: https://github.com/iamsuperfly/false-green-hunter/pull/1 test files only.
 - **overnight-proof-006**: ran 3 cycles, hunt 0 to 100 percent, 10 of 10 mutants killed, survivors 0, Sonar passed with 0 open issues, recheck cycles made 0 supervisor model calls, total model calls 3, tokens spent 9107, crash after receipt claim exit 137, resume duplicates blocked 1, exactly 1 receipt. Report: runs/overnight-proof-006-overnight-morning-report.md. Groq daily limit was exhausted during proof, so Omega used the Gemini proxy on port 8792 by env override for that proof. Defaults remain Groq on port 8791.
 - **Pull Plug**: Overnight crash and resume proof done as above. Hunt pull plug proof also done in earlier proof runs.
-- **Pending Deliverables**: feedback written in [FEEDBACK.md](./FEEDBACK.md), form submission pending with demo.
+- **Pending Deliverables**: form submission and optional social posts.
 - **Tests**: 35 tests pass.
 
 ---
