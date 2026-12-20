@@ -1,0 +1,729 @@
+[2026-12-19T18:41:30.380Z] [run_started] Started overnight run night-001
+[2026-12-19T18:41:30.381Z] [cycle_start] Starting Cycle 1 hunt
+{
+  "runId": "night-001-c1",
+  "scoreBefore": 0,
+  "scoreAfter": 100,
+  "killedIds": [
+    "M01",
+    "M02",
+    "M03",
+    "M04",
+    "M05",
+    "M06",
+    "M07",
+    "M08",
+    "M09",
+    "M10"
+  ],
+  "survivingIds": [],
+  "gateDecision": "accept",
+  "gateReasons": [],
+  "duplicatesBlocked": 0,
+  "modelCalls": 3,
+  "tokensSpent": 13173,
+  "reportPath": "runs/night-001-c1-morning-report.md",
+  "logPath": "runs/night-001-c1.log"
+}
+[2026-12-19T18:47:24.016Z] [cycle_result] Cycle 1 completed. Score: 100, Survivors: 0
+[2026-12-19T18:47:24.017Z] [sleep] Sleeping 1800s after cycle 1
+[2026-12-19T19:17:24.079Z] [cycle_start] Starting cycle 2
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2660,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T19:17:29.111Z] [model_decision] Model not called in cycle 2: no_survivors_no_new_sonar_issues
+[2026-12-19T19:17:29.111Z] [cycle_result] Cycle 2 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T19:17:29.112Z] [sleep] Sleeping 1800s after cycle 2
+[2026-12-19T19:47:29.202Z] [cycle_start] Starting cycle 3
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2908,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T19:47:34.089Z] [model_decision] Model not called in cycle 3: no_survivors_no_new_sonar_issues
+[2026-12-19T19:47:34.089Z] [cycle_result] Cycle 3 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T19:47:34.090Z] [sleep] Sleeping 1800s after cycle 3
+[2026-12-19T20:17:34.218Z] [cycle_start] Starting cycle 4
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 3499,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T20:17:39.737Z] [model_decision] Model not called in cycle 4: no_survivors_no_new_sonar_issues
+[2026-12-19T20:17:39.737Z] [cycle_result] Cycle 4 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T20:17:39.739Z] [sleep] Sleeping 1800s after cycle 4
+[2026-12-19T20:53:07.806Z] [resumed_from_checkpoint] Resumed run night-001 from checkpoint.
+[2026-12-19T20:53:07.811Z] [cycle_start] Starting cycle 5
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2772,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T20:53:13.331Z] [model_decision] Model not called in cycle 5: no_survivors_no_new_sonar_issues
+[2026-12-19T20:53:13.332Z] [cycle_result] Cycle 5 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T20:53:13.335Z] [sleep] Sleeping 1800s after cycle 5
+[2026-12-19T21:23:13.441Z] [cycle_start] Starting cycle 6
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2483,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T21:23:18.028Z] [model_decision] Model not called in cycle 6: no_survivors_no_new_sonar_issues
+[2026-12-19T21:23:18.029Z] [cycle_result] Cycle 6 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T21:23:18.030Z] [sleep] Sleeping 1800s after cycle 6
+[2026-12-19T21:53:18.136Z] [cycle_start] Starting cycle 7
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2398,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T21:53:22.691Z] [model_decision] Model not called in cycle 7: no_survivors_no_new_sonar_issues
+[2026-12-19T21:53:22.692Z] [cycle_result] Cycle 7 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T21:53:22.693Z] [sleep] Sleeping 1800s after cycle 7
+[2026-12-19T22:21:57.780Z] [resumed_from_checkpoint] Resumed run night-001 from checkpoint.
+[2026-12-19T22:21:57.783Z] [sleep] Sleeping remaining 85s before continuing after resume
+[2026-12-19T22:23:22.770Z] [cycle_start] Starting cycle 8
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2769,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T22:23:27.905Z] [model_decision] Model not called in cycle 8: no_survivors_no_new_sonar_issues
+[2026-12-19T22:23:27.908Z] [cycle_result] Cycle 8 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T22:23:27.910Z] [sleep] Sleeping 1800s after cycle 8
+[2026-12-19T22:53:28.028Z] [cycle_start] Starting cycle 9
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 2654,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T22:53:33.083Z] [model_decision] Model not called in cycle 9: no_survivors_no_new_sonar_issues
+[2026-12-19T22:53:33.083Z] [cycle_result] Cycle 9 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T22:53:33.088Z] [sleep] Sleeping 1800s after cycle 9
+[2026-12-19T23:23:33.202Z] [cycle_start] Starting cycle 10
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 3583,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T23:23:39.046Z] [model_decision] Model not called in cycle 10: no_survivors_no_new_sonar_issues
+[2026-12-19T23:23:39.047Z] [cycle_result] Cycle 10 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T23:23:39.048Z] [sleep] Sleeping 1800s after cycle 10
+[2026-12-19T23:53:39.174Z] [cycle_start] Starting cycle 11
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 3475,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-19T23:53:45.372Z] [model_decision] Model not called in cycle 11: no_survivors_no_new_sonar_issues
+[2026-12-19T23:53:45.373Z] [cycle_result] Cycle 11 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-19T23:53:45.377Z] [sleep] Sleeping 1800s after cycle 11
+[2026-12-20T00:21:57.801Z] [resumed_from_checkpoint] Resumed run night-001 from checkpoint.
+[2026-12-20T00:21:57.803Z] [sleep] Sleeping remaining 108s before continuing after resume
+[2026-12-20T00:23:45.459Z] [cycle_start] Starting cycle 12
+{
+  "total": 10,
+  "killed": 10,
+  "survived": 0,
+  "scorePercent": 100,
+  "runtimeMs": 4055,
+  "results": [
+    {
+      "id": "M01",
+      "description": "boundary: subtotal >= 100 -> subtotal > 100",
+      "status": "killed"
+    },
+    {
+      "id": "M02",
+      "description": "return falsification: subtotal * 0.9 -> subtotal * 1.0",
+      "status": "killed"
+    },
+    {
+      "id": "M03",
+      "description": "boundary: weightKg <= 1 -> weightKg < 1",
+      "status": "killed"
+    },
+    {
+      "id": "M04",
+      "description": "boundary: weightKg <= 5 -> weightKg < 5",
+      "status": "killed"
+    },
+    {
+      "id": "M05",
+      "description": "boundary: Math.min(100, score) -> Math.min(99, score)",
+      "status": "killed"
+    },
+    {
+      "id": "M06",
+      "description": "boundary: Math.max(0, -> Math.max(1,",
+      "status": "killed"
+    },
+    {
+      "id": "M07",
+      "description": "boundary: age >= 18 -> age > 18",
+      "status": "killed"
+    },
+    {
+      "id": "M08",
+      "description": "boundary: income >= 1000 -> income > 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M09",
+      "description": "operator: age >= 18 && income >= 1000 -> age >= 18 || income >= 1000",
+      "status": "killed"
+    },
+    {
+      "id": "M10",
+      "description": "operator: quantity * price -> quantity + price",
+      "status": "killed"
+    }
+  ]
+}
+[2026-12-20T00:23:51.707Z] [model_decision] Model not called in cycle 12: no_survivors_no_new_sonar_issues
+[2026-12-20T00:23:51.708Z] [cycle_result] Cycle 12 finished. Score: 100, Decision: no_survivors_no_new_sonar_issues
+[2026-12-20T00:23:51.709Z] [sleep] Sleeping 1059s after cycle 12
+[2026-12-20T00:41:30.475Z] [receipt] Claimed dry run receipt at runs/night-001-pr-receipt.json duplicatesBlocked=0
+[2026-12-20T00:41:30.493Z] [report] Morning report written to runs/night-001-overnight-morning-report.md

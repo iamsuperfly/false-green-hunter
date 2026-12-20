@@ -1,0 +1,269 @@
+{
+  "runId": "night-001",
+  "startedAt": "2026-12-19T18:41:30.379Z",
+  "deadlineAt": "2026-12-20T00:41:30.380Z",
+  "durationMs": 21600000,
+  "intervalMs": 1800000,
+  "maxCycles": 12,
+  "skipHunt": false,
+  "phase": "completed",
+  "cycle": 12,
+  "huntRunId": "night-001-c1",
+  "huntSummary": {
+    "runId": "night-001-c1",
+    "scoreBefore": 0,
+    "scoreAfter": 100,
+    "killedIds": [
+      "M01",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "M06",
+      "M07",
+      "M08",
+      "M09",
+      "M10"
+    ],
+    "survivingIds": [],
+    "gateDecision": "accept",
+    "gateReasons": [],
+    "duplicatesBlocked": 0,
+    "modelCalls": 3,
+    "tokensSpent": 13173,
+    "reportPath": "runs/night-001-c1-morning-report.md",
+    "logPath": "runs/night-001-c1.log"
+  },
+  "huntUsageCounted": true,
+  "usage": {
+    "modelCalls": 3,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "tokensSpent": 13173,
+    "pullRequestAttempts": 1
+  },
+  "seenSurvivorIds": [],
+  "seenSonarIssueKeys": [],
+  "cycles": [
+    {
+      "cycle": 1,
+      "kind": "hunt",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "reason": "cycle_1_hunt"
+      }
+    },
+    {
+      "cycle": 2,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 3,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 4,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 5,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 6,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 7,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 8,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 9,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 10,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 11,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    },
+    {
+      "cycle": 12,
+      "kind": "recheck",
+      "score": 100,
+      "survivors": [],
+      "sonarStatus": "passed",
+      "openIssues": 0,
+      "modelDecision": {
+        "call": false,
+        "newSurvivorIds": [],
+        "newSonarIssueKeys": [],
+        "reason": "no_survivors_no_new_sonar_issues"
+      }
+    }
+  ],
+  "refusals": [],
+  "honestFailures": [],
+  "duplicatesBlocked": 0,
+  "receiptPath": "runs/night-001-pr-receipt.json",
+  "receiptRefusalRecorded": false,
+  "lastSonar": {
+    "status": "passed",
+    "rawStatus": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ],
+    "openIssues": 0
+  },
+  "completed": true,
+  "nextCycleAt": null
+}
